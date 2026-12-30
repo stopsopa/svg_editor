@@ -111,3 +111,12 @@ export function selectField({ testid, label, options, value, data = {} }: Select
 
   return `<div class="gcp-css input-wrapper compact"><select id="field-${testid}" data-testid="${testid}"${attributes}>${list}</select><label for="field-${testid}">${escapeHtml(label)}</label></div>`;
 }
+
+/** Number in the same look, changed also by dragging left / right on it (gcp-css-number.js has to be on the page) */
+export function numberField(testid: string, label: string, data: Record<string, string> = {}): string {
+  const attributes = Object.entries(data)
+    .map(([name, text]) => ` data-${name}="${escapeHtml(text)}"`)
+    .join("");
+
+  return `<div class="gcp-css input-wrapper compact"><input type="number" step="any" id="field-${testid}" placeholder=" " data-gcp-number data-testid="${testid}"${attributes} /><label for="field-${testid}">${escapeHtml(label)}</label></div>`;
+}

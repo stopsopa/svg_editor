@@ -415,4 +415,13 @@ test("view settings are remembered and never saved in the document", async ({ pa
   await page.getByTestId("doc-size-48").click();
   expect(await sourceText(page)).toContain('viewBox="0 0 48 48"');
   await expect(page.getByTestId("undo")).toBeEnabled();
+  // a number dragged: one step of the history
+  const text = await sourceText(page);
+  const box = await page.getByTestId("doc-w").boundingBox();
+  const { x, y, width, height } = box as NonNullable<typeof box>;
+  const middle = { x: x + width / 2, y: y + height / 2 };
+  await drag(page, middle, { x: middle.x + 60, y: middle.y });
+  expect(await sourceText(page)).toMatch(/viewBox="0 0 (5|6)\d 48"/);
+  await page.getByTestId("undo").click();
+  expect(await sourceText(page)).toBe(text);
 });

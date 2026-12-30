@@ -138,7 +138,7 @@ mark {
   --popover-offset: 6px;
 }
 
-/* selectField() in common.ts */
+/* selectField() and numberField() in common.ts */
 .compact {
   --gcp-css-font-size: 13px;
   --gcp-css-small-font-size: 11px;
@@ -147,4 +147,17 @@ mark {
   min-width: 90px;
   /* a half of the label is above the field */
   margin-top: 6px;
+
+  &:has(> [data-gcp-number]) {
+    min-width: 56px;
+  }
+
+  /* arrows take a half of such a small field, dragging and keys do the same */
+  > [data-gcp-number] {
+    appearance: textfield;
+
+    &::-webkit-inner-spin-button {
+      display: none;
+    }
+  }
 }

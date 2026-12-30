@@ -130,7 +130,7 @@ startPage(null, async (config) => {
         root: doc.root,
         sizePresets: config.document.sizePresets,
         fitPadding: config.document.fitPadding,
-        onDocument: () => editor.changed(true),
+        onDocument: editor.changed,
         onView: (settings) => localStorage.setItem(VIEW_KEY, JSON.stringify(settings)),
     });
     mountProblems(problems, byTestId("problems"), byTestId("tab-problems"), ({ line, column }) => {

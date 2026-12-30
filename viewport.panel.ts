@@ -2,20 +2,26 @@
  * Two groups of controls which are easy to confuse, so they are named, colored and described differently:
  * "Document - saved in the SVG" and "View - editor only".
  */
-import { selectField } from "./common.ts";
+import { numberField, selectField } from "./common.ts";
 import { formatNumber, type Rect } from "./geometry.lib.ts";
-import { parseLength, parseViewBox, type Viewport, type ViewSettings } from "./viewport.lib.ts";
+import { parseViewBox, type Viewport, type ViewSettings } from "./viewport.lib.ts";
 
 export type PanelOptions = {
   root: () => SVGSVGElement;
   sizePresets: number[];
   fitPadding: number;
-  /** attributes of the root were changed: one step of the history */
-  onDocument: () => void;
+  /** attributes of the root were changed. finished: one step of the history, false: a number is being dragged */
+  onDocument: (finished: boolean) => void;
   /** "resize on canvas" was switched */
   onResizeMode?: (on: boolean) => void;
   onView?: (settings: ViewSettings) => void;
 };
+
+/** number and unit */
+const LENGTH = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*([a-z%]*)\s*$/i;
+
+/** Dragging by this many pixels makes a document about two times bigger, a small icon is not harder to set than a poster */
+const DRAG_PX = 200;
 
 const RATIOS = ["xMidYMid meet", "xMidYMid slice", "xMinYMin meet", "xMaxYMax meet", "none"];
 
@@ -24,8 +30,7 @@ export function mountViewportPanel(host: HTMLElement, viewport: Viewport, option
 
   host.classList.add("viewport-panel");
 
-  const field = (name: string, label = name): string =>
-    `<label>${label} <input type="text" data-testid="doc-${name}" data-field="${name}" /></label>`;
+  const field = (name: string): string => numberField(`doc-${name}`, name, { field: name });
 
   const box = (name: keyof ViewSettings, label: string): string =>
     `<label><input type="checkbox" data-view="${name}" data-testid="view-${name}" /> ${label}</label>`;
@@ -34,8 +39,10 @@ export function mountViewportPanel(host: HTMLElement, viewport: Viewport, option
     <fieldset class="part-of-file gcp-small" data-testid="group-document">
       <legend>Document: saved in the SVG</legend>
       <p>Changes the file, the source and the url.</p>
-      <div class="row">viewBox ${field("x")}${field("y")}${field("w")}${field("h")}</div>
-      <div class="row">${field("width")}${field("height")}<small>optional size on a page</small></div>
+      <small>viewBox</small>
+      <div class="row">${field("x")}${field("y")}${field("w")}${field("h")}</div>
+      <small>optional size on a page</small>
+      <div class="row">${field("width")}${field("height")}</div>
       <div class="row">${selectField({ testid: "doc-ratio", label: "preserveAspectRatio", options: RATIOS, value: RATIOS[0] })}</div>
       <div class="row gcp-css">
         <div class="button-group">${sizePresets
@@ -77,8 +84,14 @@ export function mountViewportPanel(host: HTMLElement, viewport: Viewport, option
 
   const text = (n: number): string => formatNumber(n, 3);
 
-  function writeViewBox(rect: Rect): void {
+  /** "px" of width="24px": fields have only numbers, the unit stays in the file */
+  const units: Record<string, string> = {};
+
+  const setViewBox = (rect: Rect): void =>
     root().setAttribute("viewBox", [rect.x, rect.y, rect.width, rect.height].map(text).join(" "));
+
+  function writeViewBox(rect: Rect): void {
+    setViewBox(rect);
 
     commit();
   }
@@ -88,7 +101,7 @@ export function mountViewportPanel(host: HTMLElement, viewport: Viewport, option
 
     viewport.fit();
 
-    onDocument();
+    onDocument(true);
   }
 
   function render(): void {
@@ -101,9 +114,19 @@ export function mountViewportPanel(host: HTMLElement, viewport: Viewport, option
       y: declared ? text(declared.y) : "",
       w: declared ? text(declared.width) : "",
       h: declared ? text(declared.height) : "",
-      width: element.getAttribute("width") || "",
-      height: element.getAttribute("height") || "",
     };
+
+    for (const name of ["width", "height"]) {
+      const [, number, unit] = element.getAttribute(name)?.match(LENGTH) || ["", "", ""];
+
+      values[name] = number;
+
+      units[name] = unit;
+
+      (get<HTMLInputElement>(`doc-${name}`).labels as NodeListOf<HTMLElement>)[0].textContent = unit
+        ? `${name}, ${unit}`
+        : name;
+    }
 
     for (const input of inputs) {
       if (document.activeElement !== input) {
@@ -140,37 +163,101 @@ export function mountViewportPanel(host: HTMLElement, viewport: Viewport, option
     });
   }
 
-  inputs.forEach((input) =>
-    input.addEventListener("change", () => {
-      const name = input.dataset.field as string;
+  /** Writes one field to the document. false: such a value makes no sense */
+  function write(input: HTMLInputElement): boolean {
+    const name = input.dataset.field as string;
 
-      const element = root();
+    const element = root();
 
-      if (name === "width" || name === "height") {
-        if (input.value.trim() === "") {
-          element.removeAttribute(name);
-        } else if (parseLength(input.value) !== null || /^\s*[\d.]+%\s*$/.test(input.value)) {
-          element.setAttribute(name, input.value.trim());
-        } else {
-          render();
+    if (name === "width" || name === "height") {
+      if (input.value === "") {
+        element.removeAttribute(name);
 
-          return;
-        }
+        return true;
+      }
 
-        commit();
+      if (input.valueAsNumber > 0) {
+        element.setAttribute(name, `${input.value}${units[name]}`);
 
+        return true;
+      }
+
+      return false;
+    }
+
+    const [x, y, width, height] = ["x", "y", "w", "h"].map((n) => Number(get<HTMLInputElement>(`doc-${n}`).value));
+
+    if (width > 0 && height > 0) {
+      setViewBox({ x, y, width, height });
+
+      return true;
+    }
+
+    return false;
+  }
+
+  for (const input of inputs) {
+    const name = input.dataset.field as string;
+
+    const isSize = name !== "x" && name !== "y";
+
+    let empty = false;
+
+    // step only for dragging: a fraction typed by hand is as good as any other number
+    input.addEventListener("pointerdown", () => {
+      const { width, height } = viewport.frame().rect;
+
+      const size = Math.max(width, height);
+
+      const step = Math.min(1, 10 ** Math.floor(Math.log10(size / 10)));
+
+      input.step = String(Number(step.toPrecision(1)));
+
+      input.min = isSize ? input.step : "";
+
+      input.dataset.gcpNumberPixels = String(Math.max(1, Math.round((DRAG_PX * step) / size)));
+
+      empty = input.value === "";
+    });
+
+    input.addEventListener("pointerup", () => {
+      input.step = "any";
+
+      input.min = "";
+    });
+
+    input.addEventListener("input", (event) => {
+      // typing is finished by "change", half of a number is not a number
+      if (event instanceof InputEvent) {
         return;
       }
 
-      const [x, y, w, h] = ["x", "y", "w", "h"].map((n) => Number(get<HTMLInputElement>(`doc-${n}`).value || 0));
+      // size which was not written begins from the one which is seen, not from 0
+      if (empty && isSize) {
+        const { width, height } = viewport.frame().rect;
 
-      if ([x, y, w, h].every(Number.isFinite) && w > 0 && h > 0) {
-        writeViewBox({ x, y, width: w, height: h });
-      } else {
-        input.toggleAttribute("aria-invalid", true);
+        input.value = text((name === "w" || name === "width" ? width : height) + input.valueAsNumber);
       }
-    }),
-  );
+
+      empty = false;
+
+      viewport.still(() => void write(input));
+
+      onDocument(false);
+    });
+
+    input.addEventListener("change", () => {
+      const done = write(input);
+
+      input.toggleAttribute("aria-invalid", !done);
+
+      input.closest(".input-wrapper")?.toggleAttribute("data-error", !done);
+
+      if (done) {
+        commit();
+      }
+    });
+  }
 
   ratio.addEventListener("change", () => {
     if (ratio.value === RATIOS[0]) {

@@ -69,6 +69,59 @@ test("changing the view never changes the file, changing the document always doe
   expectNoProblems(page);
 });
 
+test("numbers of the document are dragged: live, whole units, unit of the file and empty size", async ({ page }) => {
+  await openPage(page, "/viewport.html");
+  const root = page.getByTestId("playground").locator(".area > svg");
+  await page.getByTestId("doc-w").scrollIntoViewIfNeeded();
+  const pull = async (testid: string, by: number) => {
+    const box = await page.getByTestId(testid).boundingBox();
+    const { x, y, width, height } = box as NonNullable<typeof box>;
+    const at = { x: Math.round(x + width / 2), y: y + height / 2 };
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    // 3 pixels tell a drag from a click, they don't count
+    await page.mouse.move(at.x + Math.sign(by) * 3, at.y);
+    await page.mouse.move(at.x + Math.sign(by) * 3 + by, at.y, { steps: 6 });
+  };
+  // 24 units: 8 pixels for one
+  await pull("doc-w", 48);
+  await expect(root).toHaveAttribute("viewBox", "0 0 30 24");
+  await page.mouse.up();
+  await expect(root).toHaveAttribute("viewBox", "0 0 30 24");
+  await page.getByTestId("doc-size-24").click();
+  await pull("doc-x", -16);
+  await page.mouse.up();
+  await expect(root).toHaveAttribute("viewBox", "-2 0 24 24");
+  // never 0 or less
+  await pull("doc-h", -400);
+  await page.mouse.up();
+  await expect(root).toHaveAttribute("viewBox", "-2 0 24 1");
+  await page.getByTestId("doc-size-24").click();
+  await pull("doc-width", 16);
+  await page.mouse.up();
+  await expect(root).toHaveAttribute("width", "26");
+  await root.evaluate((e) => {
+    e.setAttribute("width", "50%");
+    e.setAttribute("height", "24px");
+    (window as any).viewport.refresh();
+  });
+  await expect(page.locator('label[for="field-doc-height"]')).toHaveText("height, px");
+  await pull("doc-height", 80);
+  await page.mouse.up();
+  await expect(root).toHaveAttribute("height", /^\d+px$/);
+  await expect(root).toHaveAttribute("width", "50%");
+  // typed fractions are fine, 0 is not
+  await page.getByTestId("doc-w").fill("23.5");
+  await page.getByTestId("doc-w").press("Enter");
+  await expect(root).toHaveAttribute("viewBox", "0 0 23.5 24");
+  await expect(page.locator(".viewport-panel :user-invalid")).toHaveCount(0);
+  await page.getByTestId("doc-w").fill("0");
+  await page.getByTestId("doc-w").press("Enter");
+  await expect(root).toHaveAttribute("viewBox", "0 0 23.5 24");
+  await expect(page.locator(".viewport-panel [data-error]")).toHaveCount(1);
+  expectNoProblems(page);
+});
+
 const circle = (page: Page) => page.getByTestId("playground").locator(".area circle").first();
 
 test("zoom keeps the point under the mouse", async ({ page }) => {

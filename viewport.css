@@ -68,13 +68,5 @@
       align-items: center;
       gap: 4px;
     }
-
-    input[type="text"] {
-      width: 54px;
-      padding: 3px 5px;
-      border: 1px solid #bdc1c6;
-      border-radius: 4px;
-      font: inherit;
-    }
   }
 }
