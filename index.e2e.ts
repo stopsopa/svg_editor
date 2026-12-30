@@ -273,6 +273,20 @@ test("group, order, delete with keys", async ({ page }) => {
   await expect(el("a")).toHaveCount(0);
 });
 
+test("layers: buttons changing the order are above the list, not in properties", async ({ page }) => {
+  const { canvas, at } = await open(page);
+  const spot = await at("a", 20, 20);
+  await page.mouse.click(spot.x, spot.y);
+  await expect(page.getByTestId("tree").locator("[data-action]")).toHaveCount(4);
+  await expect(page.getByTestId("properties").getByTestId(/^action-(front|back|forward|backward)$/)).toHaveCount(0);
+  const order = () => canvas.locator(".area > svg").evaluate((e) => [...e.children].map((c) => c.id));
+  await page.getByTestId("action-front").click();
+  expect(await order()).toEqual(["g", "a"]);
+  await expect(page.getByTestId("tree-row").first()).toHaveAttribute("data-name", /#a$/);
+  await page.getByTestId("action-back").click();
+  expect(await order()).toEqual(["a", "g"]);
+});
+
 test("layers: covered shape, order by dragging, rename with references, hide and lock are not saved", async ({
   page,
 }) => {

@@ -100,6 +100,9 @@ export function mountTools(host: HTMLElement, editor: Editor, tools: Tool[]): vo
   render();
 }
 
+/** Order of drawing is what Layers show, so these buttons are there and not with other properties */
+export const ORDER_ACTIONS = ["forward", "backward", "front", "back"];
+
 /** Returned function draws buttons again, for reasons not known here */
 export function mountActions(host: HTMLElement, editor: Editor, ids: string[]): () => void {
   const { actions, shortcuts, selection } = editor;

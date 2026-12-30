@@ -5,10 +5,11 @@
  * the only way of changing how an element looks without touching its attributes.
  */
 import { escapeHtml } from "./common.ts";
+import type { Editor } from "./editor.core.ts";
 import { isKnown, kindOf } from "./opaque.lib.ts";
 import { isGraphics } from "./selection.lib.ts";
+import { mountActions, ORDER_ACTIONS } from "./toolbar.view.ts";
 import { isContainer, isDefinition, labelOf, refuseId, refuseMove, renameInCss, renameInValue } from "./tree.lib.ts";
-import type { Workspace } from "./workspace.ts";
 
 export type TreeOptions = {
   /** the element is hovered in the panel, null: nothing */
@@ -73,8 +74,8 @@ export function renameId(root: SVGSVGElement, element: Element, id: string): str
   return null;
 }
 
-export function mountTree(host: HTMLElement, workspace: Workspace, options: TreeOptions = {}): TreeView {
-  const { doc, selection, locked, changed } = workspace;
+export function mountTree(host: HTMLElement, editor: Editor, options: TreeOptions = {}): TreeView {
+  const { doc, selection, locked, changed } = editor;
 
   const { onHover = () => {}, onProblem = () => {} } = options;
 
@@ -96,10 +97,13 @@ export function mountTree(host: HTMLElement, workspace: Workspace, options: Tree
       <div class="button-group">${FILTERS.map(([id, label]) => `<button type="button" data-filter="${id}" data-testid="tree-filter-${id}">${label}</button>`).join("")}</div>
       <button type="button" class="secondary" data-testid="tree-select-shown" data-tip="Select everything what is on the list">select shown</button>
     </div>
+    <div class="tree-order" data-testid="tree-order"></div>
     <div class="tree-rows" data-testid="tree-rows" role="tree" aria-label="Layers"></div>
     <small class="tree-note">👁 and 🔒 are for editing only, not saved in the SVG</small>`;
 
   const list = host.querySelector(".tree-rows") as HTMLElement;
+
+  mountActions(host.querySelector(".tree-order") as HTMLElement, editor, ORDER_ACTIONS);
 
   const shownBy = (element: Element): boolean =>
     filter === "all" || (isGraphics(element) && kindOf(element) === filter);

@@ -11,6 +11,11 @@
     padding: 4px 6px;
   }
 
+  .tree-order {
+    margin: 0;
+    padding: 0 6px 4px;
+  }
+
   .tree-rows {
     flex: 1;
     overflow: auto;

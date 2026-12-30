@@ -7,7 +7,7 @@ import { kindOf } from "./opaque.lib.ts";
 import { mountPaint } from "./paint.panel.ts";
 import { mountPathOperations } from "./pathops.actions.ts";
 import { mountText } from "./text.controller.ts";
-import { mountActions } from "./toolbar.view.ts";
+import { mountActions, ORDER_ACTIONS } from "./toolbar.view.ts";
 
 /** remembered by the browser, like other settings of the view */
 const OPEN_KEY = "svg-editor-operations";
@@ -23,7 +23,10 @@ export function mountProperties(host: HTMLElement, editor: Editor, config: Confi
     return element;
   };
 
-  const basic = editor.actions.list().map((a) => a.id);
+  const basic = editor.actions
+    .list()
+    .map((a) => a.id)
+    .filter((id) => !ORDER_ACTIONS.includes(id));
 
   mountActions(section(), editor, basic);
 
