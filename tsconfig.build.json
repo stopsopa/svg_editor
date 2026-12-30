@@ -1,0 +1,22 @@
+{
+  // Transpilation of browser code only: every [file].ts gets [file].js next to it (native ESM).
+  // Used by transpilation.sh (watch mode) and by the build in the pipeline.
+  // Tests, e2e files and node scripts are excluded - node runs them directly as .ts
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "sourceMap": false
+  },
+  "include": ["*.ts"],
+  "exclude": [
+    "node_modules",
+    "__linked",
+    "_site",
+    "gitignore.ts",
+    "server.ts",
+    "xx.ts",
+    "*.test.ts",
+    "*.e2e.ts",
+    "*.config.ts"
+  ]
+}
