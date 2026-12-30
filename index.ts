@@ -115,6 +115,13 @@ startPage(null, async (config) => {
 
   showLength(doc.text());
 
+  // the address always has what is on the screen, also before the first change. A damaged one stays: it is not lost then
+  if (text === null && !url.broken()) {
+    url.write(initial);
+
+    url.flush();
+  }
+
   doc.subscribe(({ origin, text: next, preview }) => {
     if (origin !== "text") {
       source.set(next);

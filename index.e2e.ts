@@ -399,6 +399,26 @@ test("shortcuts: help opened with ?, active tool first, found by keys, typing is
   await expect(el("a")).toBeVisible();
 });
 
+test("page without a document in the url gets the default one there, a damaged url is not touched", async ({
+  page,
+}) => {
+  await page.goto("/dashboard.html");
+  await openPage(page, "/index.html");
+  await expect(page).toHaveURL(/index\.html\?svg=/);
+  await expect(page.getByTestId("undo")).toBeDisabled();
+  const text = await sourceText(page);
+  const url = page.url();
+  // one address in the history of the browser, not two
+  await page.goBack();
+  await expect(page).toHaveURL(/dashboard/);
+  await openPage(page, url);
+  expect(await sourceText(page)).toBe(text);
+  expect(page.url()).toBe(url);
+  await openPage(page, "/index.html?svg=damaged");
+  await page.waitForTimeout(400);
+  expect(page.url()).toMatch(/\?svg=damaged$/);
+});
+
 test("view settings are remembered and never saved in the document", async ({ page }) => {
   await open(page);
   const before = await sourceText(page);
