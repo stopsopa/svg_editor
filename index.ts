@@ -78,11 +78,28 @@ startPage(null, async (config) => {
     theme: config.editor.theme,
     fontSize: config.editor.fontSize,
     debounceMs: config.editor.parseDebounceMs,
-    onInput: (value) => {
+    onInput: (value, pasted) => {
       if (doc.setText(value, "text")) {
         history.push(value, "typing", performance.now());
 
         update();
+      } else if (pasted !== null && /<svg[\s>]/i.test(pasted) && sanitizeSvg(pasted).root !== null) {
+        // a whole drawing pasted next to the old one or in the middle of it: two in one file can't be read,
+        // and what was wanted is clear
+        source.set(pasted);
+
+        doc.setText(pasted, "text");
+
+        history.push(pasted, "action", performance.now());
+
+        update();
+
+        viewport.fit();
+
+        tell("The pasted drawing replaced the previous one", "none", {
+          timeout: 8000,
+          action: { text: "Undo", onClick: () => editor.undo() },
+        });
       }
     },
     onBlur: history.close,

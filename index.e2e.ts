@@ -419,6 +419,33 @@ test("page without a document in the url gets the default one there, a damaged u
   expect(page.url()).toMatch(/\?svg=damaged$/);
 });
 
+test("whole drawing pasted to the source without removing the old one replaces it", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const { canvas } = await open(page);
+  const before = await sourceText(page);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="448" height="512" viewBox="0 0 448 512"><path id="clip" d="M9 9h300v90z"/></svg>`;
+  const paste = async (text: string, key: string) => {
+    await page.evaluate((t) => navigator.clipboard.writeText(t), text);
+    await page.locator("#source textarea").focus();
+    await page.keyboard.press(key);
+    await page.keyboard.press("ControlOrMeta+v");
+  };
+  // after the old one, then in the middle of its tag
+  for (const key of ["ControlOrMeta+End", "ControlOrMeta+Home"]) {
+    await paste(key.endsWith("End") ? svg : `\n${svg}\n`, key);
+    await expect(canvas.locator(".area #clip")).toHaveCount(1);
+    await expect(canvas.locator(".area > svg")).toHaveAttribute("viewBox", "0 0 448 512");
+    expect((await sourceText(page)).trim()).toBe(svg);
+    await expect(page.getByTestId("tab-problems")).toHaveText("Problems");
+    await page.locator("popover-toaster").getByText("Undo").last().click();
+    expect(await sourceText(page)).toBe(before);
+  }
+  // a piece which breaks the text is only an error, nothing is replaced
+  await paste("<g>", "ControlOrMeta+End");
+  await expect(page.getByTestId("tab-problems")).toHaveAttribute("data-state", "error");
+  expect(await sourceText(page)).toBe(`${before}<g>`);
+});
+
 test("view settings are remembered and never saved in the document", async ({ page }) => {
   await open(page);
   const before = await sourceText(page);

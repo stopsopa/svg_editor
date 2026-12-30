@@ -25,7 +25,7 @@ type AceEditor = {
   gotoLine: (line: number, column: number, animate: boolean) => void;
   focus: () => void;
   isFocused: () => boolean;
-  on: (event: "blur" | "focus", listener: () => void) => void;
+  on: (event: "blur" | "focus" | "paste", listener: (event?: { text?: string }) => void) => void;
   selection: { setRange: (range: Range) => void };
   scrollToLine: (line: number, center: boolean, animate: boolean) => void;
 };
@@ -53,7 +53,8 @@ export type SourceOptions = {
   theme: string;
   fontSize: number;
   debounceMs: number;
-  onInput: (text: string) => void;
+  /** pasted: text pasted since the last call, null when there was only typing */
+  onInput: (text: string, pasted: string | null) => void;
   onBlur?: () => void;
 };
 
@@ -101,18 +102,28 @@ export async function createSource(host: HTMLElement, options: SourceOptions): P
 
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  let pasted: string | null = null;
+
   const send = (): void => {
     clearTimeout(timer);
 
     timer = undefined;
 
-    options.onInput(element.value);
+    const text = pasted;
+
+    pasted = null;
+
+    options.onInput(element.value, text);
   };
 
   element.addEventListener("input", () => {
     clearTimeout(timer);
 
     timer = setTimeout(send, options.debounceMs);
+  });
+
+  editor.on("paste", (event) => {
+    pasted = event?.text || null;
   });
 
   editor.on("blur", () => {
