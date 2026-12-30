@@ -8,6 +8,10 @@
     "fitPadding": 0,
     "currentColorPreview": "#1f1f1f"
   },
+  "preview": {
+    "sizes": [16, 24, 32, 48],
+    "size": 96
+  },
   "stroke": {
     "defaultWidth": 1,
     "widthStep": 0.5,

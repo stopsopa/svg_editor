@@ -8,6 +8,7 @@ import { createEditor } from "./editor.core.ts";
 import { mountFiles } from "./fileio.view.ts";
 import { compress, decompress } from "./lzstring.ts";
 import { mountFrame } from "./frame.controller.ts";
+import { mountPreviews } from "./previews.view.ts";
 import { mountProperties } from "./properties.panel.ts";
 import { mountProblems } from "./problems.view.ts";
 import { svgElement } from "./overlay.lib.ts";
@@ -32,6 +33,9 @@ const WELCOME = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fil
 
 /** View settings are remembered by the browser. They are not a part of the document */
 const VIEW_KEY = "svg-editor-view";
+
+/** Size of the preview is remembered in the same way */
+const PREVIEW_KEY = "svg-editor-preview-size";
 
 function readView(config: Config): ViewSettings {
   try {
@@ -206,6 +210,14 @@ startPage(null, async (config) => {
     fitPadding: config.document.fitPadding,
     onDocument: editor.changed,
     onView: (settings) => localStorage.setItem(VIEW_KEY, JSON.stringify(settings)),
+  });
+
+  mountPreviews(byTestId("previews"), {
+    doc,
+    viewport,
+    sizes: config.preview.sizes,
+    size: Number(localStorage.getItem(PREVIEW_KEY)) || config.preview.size,
+    onSize: (size) => localStorage.setItem(PREVIEW_KEY, String(size)),
   });
 
   mountProblems(problems, byTestId("problems"), byTestId("tab-problems"), ({ line, column }) => {

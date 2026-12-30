@@ -17,6 +17,7 @@ export const defaults = {
     fitPadding: 0,
     currentColorPreview: "#1f1f1f",
   },
+  preview: { sizes: [16, 24, 32, 48], size: 96 },
   stroke: {
     defaultWidth: 1,
     widthStep: 0.5,
@@ -154,6 +155,8 @@ export function validateConfig(raw: unknown): Config {
     ["snap.angleDeg", config.snap.angleDeg],
     ["document.newSize.width", config.document.newSize.width],
     ["document.newSize.height", config.document.newSize.height],
+    ["preview.size", config.preview.size],
+    ...config.preview.sizes.map((size, i): [string, number] => [`preview.sizes[${i}]`, size]),
     ...config.document.sizePresets.map((size, i): [string, number] => [`document.sizePresets[${i}]`, size]),
   ];
 

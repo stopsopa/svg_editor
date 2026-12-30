@@ -47,7 +47,7 @@ test("opacity of a color and scale of a pattern are dragged inside of their limi
   const { at, click, canvas } = await openTool(page, "paint");
   await click(await at("a", 25, 29));
   const stop = canvas.locator(".area #sky-2 stop").first();
-  await dragNumber(page, "stop-opacity-fill-0", -60, false);
+  await dragNumber(page, "stop-opacity-fill-0", -150, false);
   await expect(stop).toHaveAttribute("stop-opacity", "0.7");
   await page.mouse.up();
   await dragNumber(page, "stop-opacity-fill-0", 300);

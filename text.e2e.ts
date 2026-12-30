@@ -72,10 +72,10 @@ test("font, size, bold, alignment", async ({ page }) => {
   await click(await at("simple", 25, 18));
   await page.getByTestId("text-size").fill("16");
   await page.getByTestId("text-size").press("Enter");
-  // 16 in 200 pixels: 0.1 for one
-  await dragNumber(page, "text-size", 20);
+  // 0.1 for 5 pixels
+  await dragNumber(page, "text-size", 100);
   await expect(page.getByTestId("text-size")).toHaveValue("18");
-  await dragNumber(page, "text-size", -20);
+  await dragNumber(page, "text-size", -100);
   await expect(page.getByTestId("text-size")).toHaveValue("16");
   await expect(el("simple")).toHaveAttribute("font-size", "16");
   await page.getByTestId("text-bold").click();

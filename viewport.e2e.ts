@@ -83,13 +83,13 @@ test("numbers of the document are dragged: live, whole units, unit of the file a
     await page.mouse.move(at.x + Math.sign(by) * 3, at.y);
     await page.mouse.move(at.x + Math.sign(by) * 3 + by, at.y, { steps: 6 });
   };
-  // 24 units: 8 pixels for one
-  await pull("doc-w", 48);
+  // 5 pixels for one unit
+  await pull("doc-w", 30);
   await expect(root).toHaveAttribute("viewBox", "0 0 30 24");
   await page.mouse.up();
   await expect(root).toHaveAttribute("viewBox", "0 0 30 24");
   await page.getByTestId("doc-size-24").click();
-  await pull("doc-x", -16);
+  await pull("doc-x", -10);
   await page.mouse.up();
   await expect(root).toHaveAttribute("viewBox", "-2 0 24 24");
   // never 0 or less
@@ -97,7 +97,7 @@ test("numbers of the document are dragged: live, whole units, unit of the file a
   await page.mouse.up();
   await expect(root).toHaveAttribute("viewBox", "-2 0 24 1");
   await page.getByTestId("doc-size-24").click();
-  await pull("doc-width", 16);
+  await pull("doc-width", 10);
   await page.mouse.up();
   await expect(root).toHaveAttribute("width", "26");
   await root.evaluate((e) => {

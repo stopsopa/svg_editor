@@ -7,7 +7,18 @@
 import fs from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import LZString from "lz-string";
-import { centreOf, drag, expectNoProblems, gap, openPage, setSource, sourceText, whereIs } from "./e2e.helpers.ts";
+import {
+  centreOf,
+  drag,
+  expectNoProblems,
+  gap,
+  openPage,
+  setSource,
+  sourceText,
+  whereIs,
+  colorAt,
+  dragNumber,
+} from "./e2e.helpers.ts";
 
 const FILE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect id="a" x="10" y="10" width="20" height="20" fill="#fbbc04"/><g id="g" transform="translate(50 50)"><circle id="c" cx="0" cy="0" r="8" fill="#1a73e8"/><path id="p" d="M10 10 h20 v10" fill="none" stroke="#202124" stroke-width="2"/></g></svg>`;
 
@@ -184,7 +195,7 @@ test("selects, checkboxes and numbers have the look of gcp-css and a visible nam
         .filter(
           (e) =>
             (e.type === "number"
-              ? !e.matches(".gcp-css [data-gcp-number]")
+              ? !e.matches('.gcp-css [data-gcp-number][data-gcp-number-pixels="5"]')
               : getComputedStyle(e).appearance !== "none") || !e.labels?.[0]?.textContent?.trim(),
         )
         .map((e) => e.dataset.testid),
@@ -449,6 +460,62 @@ test("whole drawing pasted to the source without removing the old one replaces i
   await paste("<g>", "ControlOrMeta+End");
   await expect(page.getByTestId("tab-problems")).toHaveAttribute("data-state", "error");
   expect(await sourceText(page)).toBe(`${before}<g>`);
+});
+
+test("previews: usual sizes and an own one, live, with ids of their own, never in the document", async ({ page }) => {
+  const text = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><defs><linearGradient id="g"><stop stop-color="#ff0000"/></linearGradient></defs><rect id="a" width="50" height="50" fill="url(#g)"/><rect id="b" x="50" width="50" height="50" fill="currentColor"/></svg>`;
+  await open(page, text);
+  await page.getByTestId("tab-document").click();
+  const size = (name: string | number) =>
+    page
+      .getByTestId(`preview-${name}`)
+      .locator("svg")
+      .evaluate((e) => {
+        const { width, height } = e.getBoundingClientRect();
+        return [width, height];
+      });
+  for (const s of [16, 24, 32, 48]) {
+    await expect(page.getByTestId(`preview-${s}`).locator("svg")).toHaveCount(1);
+    expect(await size(s)).toEqual([s, s / 2]);
+  }
+  expect(await size("own")).toEqual([96, 48]);
+  const at = async (x: number) => {
+    await page.getByTestId("preview-own").scrollIntoViewIfNeeded();
+    const box = await page.getByTestId("preview-own").boundingBox();
+    return colorAt(page, { x: (box?.x || 0) + x, y: (box?.y || 0) + 20 });
+  };
+  expect(await at(20)).toBe("255,0,0");
+  expect(await at(70)).toBe("31,31,31");
+  await page.getByTestId("view-currentColor").fill("#00ff00");
+  expect(await at(70)).toBe("0,255,0");
+
+  // edges are seen only under the mouse, there is no checker behind
+  const edge = () => page.getByTestId("preview-16").evaluate((e) => getComputedStyle(e).outlineStyle);
+  await page.mouse.move(5, 5);
+  expect(await edge()).toBe("none");
+  await page.getByTestId("group-previews").hover();
+  expect(await edge()).toBe("solid");
+  await expect(page.getByTestId("preview-16")).toHaveCSS("background-image", "none");
+
+  // 5 pixels for one
+  await dragNumber(page, "preview-size", 100, false);
+  await expect(page.getByTestId("preview-size")).toHaveValue("116");
+  await expect.poll(() => size("own")).toEqual([116, 58]);
+  await page.mouse.up();
+  expect(await sourceText(page)).toBe(text);
+  await expect(page.getByTestId("undo")).toBeDisabled();
+
+  // in the middle of a drag on the canvas, before it is a step of the history
+  const { x, y } = await whereIs(page.getByTestId("canvas").locator(".area #a"), 25, 25);
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 60, { steps: 4 });
+  await expect(page.getByTestId("preview-16").locator("#a")).toHaveAttribute("y", /^[1-9]/);
+  await page.mouse.up();
+  await page.reload();
+  await page.getByTestId("tab-document").click();
+  await expect(page.getByTestId("preview-size")).toHaveValue("116");
+  await expect(page.getByTestId("preview-own").locator("svg")).toHaveCount(1);
 });
 
 test("view settings are remembered and never saved in the document", async ({ page }) => {

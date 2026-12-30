@@ -70,3 +70,78 @@
     }
   }
 }
+
+/* see previews.view.ts */
+.previews {
+  font-size: 13px;
+
+  fieldset {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid #bdc1c6;
+    border-radius: 8px;
+  }
+
+  legend {
+    padding: 0 6px;
+    font-weight: 600;
+  }
+
+  .preview {
+    flex: none;
+    color: var(--preview-color);
+
+    /* no checker: it makes small pictures hard to see */
+    &[data-background="white"] {
+      background: #fff;
+    }
+
+    &[data-background="dark"] {
+      background: #303134;
+    }
+  }
+
+  /* edges of pictures only when somebody looks at them. An outline doesn't take place, nothing moves */
+  fieldset:hover .preview {
+    outline: 1px solid #9aa0a6;
+  }
+
+  .preview-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 10px;
+  }
+
+  figure {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    margin: 0;
+  }
+
+  figcaption {
+    color: #5f6368;
+    font-size: 11px;
+  }
+
+  .preview-own {
+    display: grid;
+    gap: 10px;
+    justify-items: start;
+  }
+
+  /* as wide as other fields of the panel */
+  .input-wrapper {
+    justify-self: stretch;
+  }
+
+  .preview-scroll {
+    box-sizing: border-box;
+    max-width: 100%;
+    /* place for the outline, it would be cut off */
+    padding: 1px;
+    overflow: auto;
+  }
+}

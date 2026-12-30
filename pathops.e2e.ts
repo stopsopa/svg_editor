@@ -20,7 +20,7 @@ test("simplify, flatten, trim, extend, reverse", async ({ page }) => {
   await select(page, "many");
   await page.getByTestId("action-simplify").click();
   await expect(el("many")).toHaveAttribute("d", /^M58 34 ?L88 34 ?L88 10$/);
-  await dragNumber(page, "setting-to", -100);
+  await dragNumber(page, "setting-to", -250);
   await expect(page.getByTestId("setting-to")).toHaveValue("50");
   await page.getByTestId("action-trim").click();
   await expect(el("many")).toHaveAttribute("d", /^M58 34 ?L85 34$/);

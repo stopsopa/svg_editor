@@ -2,8 +2,8 @@
  * Fields with a number in the look of gcp-css, changed by typing or by dragging left / right on them.
  *
  * Dragging itself is done by gcp-css-number.js, which has to be on the page: it moves the value by a step for every
- * few pixels. Here is what it can't know: how big a step is reasonable. A field says how much one long move should
- * change (range), so a small icon and a big poster, or opacity and a percent, are equally easy to set.
+ * 5 pixels, with shift by 10 steps. Here is what it can't know: how big a step is reasonable. A field says what numbers
+ * are usual for it (range): 0.01 is a good step for opacity, 1 for a percent.
  *
  * The step is set only for the time of dragging. Without it any fraction can be typed.
  */
@@ -14,7 +14,7 @@ export type NumberField = {
   testid: string;
   label: string;
   value?: string | number;
-  /** change of the value after moving the mouse by 200 pixels */
+  /** how big the usual numbers are, the step of dragging comes from it */
   range?: number;
   min?: number;
   max?: number;
@@ -29,7 +29,7 @@ const attribute = (name: string, value: string | number | undefined): string =>
 
 /** Attributes of an <input>, for a field which has its own markup */
 export const dragAttributes = ({ range = 100, min, max, positive }: Partial<NumberField>): string =>
-  `type="number" step="any" placeholder=" " data-gcp-number data-range="${range}"${attribute("min", min)}${attribute("max", max)}${positive ? " data-positive" : ""}`;
+  `type="number" step="any" placeholder=" " data-gcp-number data-gcp-number-pixels="5" data-range="${range}"${attribute("min", min)}${attribute("max", max)}${positive ? " data-positive" : ""}`;
 
 export function numberField({ testid, label, value, data = {}, ...rest }: NumberField): string {
   const more = Object.entries(data)
@@ -64,11 +64,9 @@ if (typeof document !== "undefined") {
       if (target instanceof HTMLInputElement && target.matches("[data-gcp-number][data-range]")) {
         pressed = { input: target, min: target.min };
 
-        const { step, pixels } = dragStep(Number(target.dataset.range));
+        const step = dragStep(Number(target.dataset.range));
 
         target.step = String(step);
-
-        target.dataset.gcpNumberPixels = String(pixels);
 
         if (target.dataset.positive !== undefined) {
           target.min = String(step);

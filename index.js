@@ -7,6 +7,7 @@ import { createEditor } from "./editor.core.js";
 import { mountFiles } from "./fileio.view.js";
 import { compress, decompress } from "./lzstring.js";
 import { mountFrame } from "./frame.controller.js";
+import { mountPreviews } from "./previews.view.js";
 import { mountProperties } from "./properties.panel.js";
 import { mountProblems } from "./problems.view.js";
 import { svgElement } from "./overlay.lib.js";
@@ -28,6 +29,8 @@ const WELCOME = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fil
 </svg>`;
 /** View settings are remembered by the browser. They are not a part of the document */
 const VIEW_KEY = "svg-editor-view";
+/** Size of the preview is remembered in the same way */
+const PREVIEW_KEY = "svg-editor-preview-size";
 function readView(config) {
     try {
         return { ...viewSettings(config), ...JSON.parse(localStorage.getItem(VIEW_KEY) || "{}") };
@@ -150,6 +153,13 @@ startPage(null, async (config) => {
         fitPadding: config.document.fitPadding,
         onDocument: editor.changed,
         onView: (settings) => localStorage.setItem(VIEW_KEY, JSON.stringify(settings)),
+    });
+    mountPreviews(byTestId("previews"), {
+        doc,
+        viewport,
+        sizes: config.preview.sizes,
+        size: Number(localStorage.getItem(PREVIEW_KEY)) || config.preview.size,
+        onSize: (size) => localStorage.setItem(PREVIEW_KEY, String(size)),
     });
     mountProblems(problems, byTestId("problems"), byTestId("tab-problems"), ({ line, column }) => {
         if (line) {

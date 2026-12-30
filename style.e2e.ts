@@ -50,8 +50,8 @@ test("offset of dashes is dragged: live, fractions, one undo", async ({ page }) 
   const { at, el, click, file } = await openTool(page, "style");
   await click(await at("a", 30, 14));
   const before = await file();
-  // range is a quarter of 60: 0.1 for a pixel
-  await dragNumber(page, "prop-stroke-dashoffset", 25, false);
+  // range is a quarter of 60: 0.1 for 5 pixels
+  await dragNumber(page, "prop-stroke-dashoffset", 125, false);
   await expect(el("a")).toHaveAttribute("stroke-dashoffset", "2.5");
   await page.mouse.up();
   await expect(el("a")).toHaveAttribute("stroke-dashoffset", "2.5");
