@@ -2,8 +2,9 @@
  * Moving, scaling and rotating of elements.
  *
  * Everything is a matrix on the screen ("move by 10px right", "rotate around this point"), which is converted to the
- * coordinates of the parent of the element. Moving a shape known to the editor changes its own coordinates, so the
- * file stays simple. Everything else changes only the transform attribute, the inside of the element is not touched.
+ * coordinates of the parent of the element. Shapes known to the editor get new numbers of their own (points of a path,
+ * width of a rectangle), so the file stays simple. A rotated rectangle or text has no number for its angle, it gets one
+ * rotate(). Everything else changes only the transform attribute, the inside of the element is not touched.
  *
  * First part is pure, the second one works on elements.
  */
@@ -25,7 +26,7 @@ import {
   type Rect,
 } from "./geometry.lib.ts";
 import { arcToCubicSegments, parsePath, toAbsolute, writePath, type Absolute } from "./pathdata.lib.ts";
-import { GEOMETRY, isPrimitive, toPathData, type Attributes } from "./shapes.lib.ts";
+import { GEOMETRY, isPrimitive, parsePoints, toPathData, type Attributes } from "./shapes.lib.ts";
 
 export type Precision = { max: number; stepsPerPx: number };
 
@@ -252,7 +253,13 @@ const POSITIONS: Record<string, [string, string][]> = {
 };
 
 /** Attributes the element had at the beginning of a gesture. Every step is counted from them, errors don't add up */
-export type Snapshot = { element: SVGGraphicsElement; attributes: Attributes; matrix: Matrix; parent: Matrix };
+export type Snapshot = {
+  element: SVGGraphicsElement;
+  attributes: Attributes;
+  matrix: Matrix;
+  parent: Matrix;
+  box: Rect;
+};
 
 export function takeSnapshot(element: SVGGraphicsElement): Snapshot | null {
   const matrix = screenMatrix(element);
@@ -261,7 +268,19 @@ export function takeSnapshot(element: SVGGraphicsElement): Snapshot | null {
 
   const back = invert(own);
 
-  return matrix && back && { element, attributes: attributesOf(element), matrix, parent: multiply(matrix, back) };
+  if (!matrix || !back) {
+    return null;
+  }
+
+  const { x, y, width, height } = element.getBBox();
+
+  return {
+    element,
+    attributes: attributesOf(element),
+    matrix,
+    parent: multiply(matrix, back),
+    box: { x, y, width, height },
+  };
 }
 
 function set(element: Element, name: string, value: string | null): void {
@@ -376,17 +395,16 @@ export function moveLineEnd({ element, matrix }: Snapshot, end: LineEnd, onScree
   element.setAttribute(`y${end}`, formatNumber(y, decimals));
 }
 
+/** The shape which cuts the element stays where it is, so both have to be changed together, by a transform */
+const isCut = (element: SVGElement): boolean =>
+  ["clip-path", "mask"].some((name) => element.hasAttribute(name) || element.style.getPropertyValue(name) !== "");
+
 /** Box in the numbers of the element itself, and the way from them to the screen. It turns together with the element */
 export type OwnBox = { box: Rect; matrix: Matrix };
 
 /** null: size of the element can't be changed by its numbers, only by a transform */
 export function ownBox(element: SVGGraphicsElement): OwnBox | null {
-  const cut = ["clip-path", "mask"].some(
-    (name) => element.hasAttribute(name) || element.style.getPropertyValue(name) !== "",
-  );
-
-  // the shape which cuts the element stays where it is, so both have to be scaled together
-  if (cut || !["rect", "circle", "ellipse"].includes(element.localName) || !hasOwnCoordinates(element)) {
+  if (isCut(element) || !["rect", "circle", "ellipse"].includes(element.localName) || !hasOwnCoordinates(element)) {
     return null;
   }
 
@@ -403,7 +421,7 @@ export function ownBox(element: SVGGraphicsElement): OwnBox | null {
  * element can be another one than before.
  */
 export function resizeElement(
-  { element, matrix }: Snapshot,
+  { element, matrix, attributes }: Snapshot,
   box: Rect,
   scaled: Matrix,
   precision: Precision,
@@ -423,10 +441,10 @@ export function resizeElement(
   const [width, height] = [Math.abs(b.x - a.x), Math.abs(b.y - a.y)];
 
   const write = (target: Element, changed: boolean, values: Record<string, number>): void => {
-    // a side which wasn't touched keeps its text
-    if (changed) {
-      Object.entries(values).forEach(([name, value]) => target.setAttribute(name, formatNumber(value, decimals)));
-    }
+    // a side which wasn't touched keeps its text, also when it was touched a moment ago and came back
+    Object.entries(values).forEach(([name, value]) =>
+      set(target, name, changed ? formatNumber(value, decimals) : (attributes[name] ?? null)),
+    );
   };
 
   const [wider, higher] = [!near(scaled.a, 1), !near(scaled.d, 1)];
@@ -444,16 +462,19 @@ export function resizeElement(
   const centre = { cx: x + width / 2, cy: y + height / 2 };
 
   if (element.localName === "circle" && near(Math.abs(scaled.a), Math.abs(scaled.d))) {
-    write(element, wider, { ...centre, r: rx });
+    write(element, wider || higher, { ...centre, r: rx });
 
     return element;
   }
 
   const oval = element.localName === "circle" ? toEllipse(element) : element;
 
-  write(oval, wider || oval !== element, { cx: centre.cx, rx });
+  // changed to an ellipse now or by an earlier step of the gesture: it had no radii to go back to
+  const wasCircle = attributes.r !== undefined;
 
-  write(oval, higher || oval !== element, { cy: centre.cy, ry });
+  write(oval, wider || wasCircle, { cx: centre.cx, rx });
+
+  write(oval, higher || wasCircle, { cy: centre.cy, ry });
 
   return oval;
 }
@@ -473,6 +494,221 @@ function toEllipse(circle: SVGGraphicsElement): SVGGraphicsElement {
   circle.replaceWith(ellipse);
 
   return ellipse;
+}
+
+/** The same picture in every direction: nothing in it shows that it was turned by 180 degrees or flipped */
+function isPlain(element: SVGElement): boolean {
+  const { fill, stroke, strokeDasharray } = getComputedStyle(element);
+
+  return !/url\(/.test(`${fill} ${stroke}`) && (strokeDasharray === "none" || strokeDasharray === "");
+}
+
+/** Lines at right angles and of the same scale: thickness of a line is the same in every direction */
+function isSimilar(m: Matrix): boolean {
+  const size = Math.hypot(m.a, m.b);
+
+  return near(Math.hypot(m.c, m.d), size, 1e-6 * size) && near(m.a * m.c + m.b * m.d, 0, 1e-6 * size * size);
+}
+
+/** New points of a path, line or polygon */
+function changePoints({ element, attributes, matrix }: Snapshot, own: Matrix, precision: Precision): void {
+  const decimals = precisionFor(unitsPerPx(matrix), precision);
+
+  const text = ({ x, y }: Point, separator: string): string =>
+    `${formatNumber(x, decimals)}${separator}${formatNumber(y, decimals)}`;
+
+  if (element.localName === "path") {
+    set(element, "d", writePath(transformSegments(toAbsolute(parsePath(attributes.d || "")), own), decimals).d);
+  } else if (element.localName === "line") {
+    for (const n of [1, 2]) {
+      const { x, y } = apply(own, {
+        x: Number(attributes[`x${n}`] || 0),
+        y: Number(attributes[`y${n}`] || 0),
+      });
+
+      element.setAttribute(`x${n}`, formatNumber(x, decimals));
+
+      element.setAttribute(`y${n}`, formatNumber(y, decimals));
+    }
+  } else {
+    set(
+      element,
+      "points",
+      parsePoints(attributes.points || "")
+        .map((p) => text(apply(own, p), ","))
+        .join(" "),
+    );
+  }
+}
+
+/**
+ * A rectangle, oval or text in a new place and at a new angle: numbers of the place and one rotate() around its own
+ * middle. null: it can't be said this way. By 90 degrees a rectangle needs only other numbers.
+ */
+function placeTurned(snapshot: Snapshot, inParent: Matrix, precision: Precision): boolean {
+  const { element, attributes, box, matrix } = snapshot;
+
+  const size = Math.hypot(inParent.a, inParent.b);
+
+  const flipped = inParent.a * inParent.d - inParent.b * inParent.c < 0;
+
+  const isText = element.localName === "text";
+
+  const plain = isPlain(element);
+
+  if (!isSimilar(inParent) || !near(size, 1, 1e-4) || (flipped && (isText || !plain))) {
+    return false;
+  }
+
+  const decimals = precisionFor(unitsPerPx(matrix), precision);
+
+  const text = (n: number): string => formatNumber(n, decimals);
+
+  let angle = (Math.atan2(inParent.b, inParent.a) * 180) / Math.PI;
+
+  const middle = isText
+    ? { x: Number(attributes.x || 0), y: Number(attributes.y || 0) }
+    : { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+
+  const at = apply(inParent, middle);
+
+  const quarters = Math.round(angle / 90);
+
+  const straight = near(angle, quarters * 90, 1e-3);
+
+  const swapped = !isText && plain && straight && quarters % 2 !== 0;
+
+  // two sides of a rectangle look the same, so half a turn is no turn
+  if (!isText && plain && (straight || element.localName === "circle")) {
+    angle = 0;
+  } else if (!isText && plain && Math.abs(angle) > 90) {
+    angle -= Math.sign(angle) * 180;
+  }
+
+  const [width, height] = swapped ? [box.height, box.width] : [box.width, box.height];
+
+  // what is not changed keeps its text
+  const write = (name: string, value: number): void =>
+    set(
+      element,
+      name,
+      near(value, Number(attributes[name] ?? NaN), 0.5 * 10 ** -decimals) ? attributes[name] : text(value),
+    );
+
+  if (isText) {
+    write("x", at.x);
+
+    write("y", at.y);
+  } else if (element.localName === "rect") {
+    write("x", at.x - width / 2);
+
+    write("y", at.y - height / 2);
+
+    write("width", width);
+
+    write("height", height);
+
+    // round corners given for both directions are turned too
+    const both = swapped && attributes.rx !== undefined && attributes.ry !== undefined;
+
+    set(element, "rx", (both ? attributes.ry : attributes.rx) ?? null);
+
+    set(element, "ry", (both ? attributes.rx : attributes.ry) ?? null);
+  } else {
+    write("cx", at.x);
+
+    write("cy", at.y);
+
+    if (element.localName === "ellipse") {
+      write("rx", width / 2);
+
+      write("ry", height / 2);
+    }
+  }
+
+  set(
+    element,
+    "transform",
+    near(angle, 0, 5e-4) ? null : `rotate(${formatNumber(angle, 3)} ${text(at.x)} ${text(at.y)})`,
+  );
+
+  return true;
+}
+
+/**
+ * Any change on the screen (scaling, turning, flipping), written in the simplest way possible for the element.
+ * Always from the snapshot, so steps of one gesture don't add up. Returned element can be another one, see
+ * resizeElement().
+ */
+export function changeElement(snapshot: Snapshot, onScreen: Matrix, precision: Precision): SVGGraphicsElement {
+  const { element, attributes, matrix, parent, box } = snapshot;
+
+  const { localName } = element;
+
+  if (!isCut(element) && hasOwnCoordinates(element) && isSimilar(matrix)) {
+    const own = multiply(multiply(invert(matrix) as Matrix, onScreen), matrix);
+
+    const upright = near(own.b, 0) && near(own.c, 0);
+
+    // colors with their own direction or place have to go together with the shape
+    const painted = !isPlain(element) && (isTiedToCoordinates(element) || !upright || own.a < 0 || own.d < 0);
+
+    const dashesOnly = !/url\(/.test(`${getComputedStyle(element).fill} ${getComputedStyle(element).stroke}`);
+
+    if (["path", "line", "polyline", "polygon"].includes(localName)) {
+      if (!painted || dashesOnly) {
+        changePoints(snapshot, own, precision);
+
+        return element;
+      }
+    } else if (localName !== "text" && upright && !painted) {
+      const changed = resizeElement(snapshot, box, own, precision);
+
+      set(changed, "transform", attributes.transform ?? null);
+
+      return changed;
+    }
+
+    if (
+      ["rect", "circle", "ellipse", "text"].includes(localName) &&
+      !isTiedToCoordinates(element) &&
+      placeTurned(
+        snapshot,
+        multiply(
+          multiply(multiply(invert(parent) as Matrix, onScreen), parent),
+          parseTransform(attributes.transform || ""),
+        ),
+        precision,
+      )
+    ) {
+      return element;
+    }
+
+    // numbers could be changed by the previous step of the gesture
+    GEOMETRY[localName as keyof typeof GEOMETRY]?.forEach((name) => set(element, name, attributes[name] ?? null));
+
+    if (localName === "text") {
+      ["x", "y"].forEach((name) => set(element, name, attributes[name] ?? null));
+    }
+  }
+
+  transformElement(snapshot, onScreen, precision);
+
+  return element;
+}
+
+/** Elements which are really changed: a simple group only holds others together, so it stays as it is */
+export function partsOf(element: SVGGraphicsElement): SVGGraphicsElement[] {
+  const simple =
+    element.localName === "g" &&
+    !isCut(element) &&
+    !element.hasAttribute("filter") &&
+    element.style.getPropertyValue("filter") === "" &&
+    element.querySelector(":scope > animate, :scope > animateTransform, :scope > animateMotion") === null;
+
+  const children = [...element.children].filter((e) => e instanceof SVGGraphicsElement && e.localName !== "defs");
+
+  return simple && children.length > 0 ? (children as SVGGraphicsElement[]).flatMap(partsOf) : [element];
 }
 
 /** Any matrix on the screen, written to the transform attribute */

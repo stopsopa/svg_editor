@@ -1879,8 +1879,9 @@ Found out while building, each one covered by a test:
 - gradients are edited in the panel and with handles on the canvas, patterns only in the panel (stripes, dots, grid, checks; angle, scale and colors of any pattern); shapes of an own tile are drawn in the source
 - offset has round or sharp outer corners (`pathops.corners`), tips longer than 4 distances stay round
 - `stroke-miterlimit` is not a number in the panel but a choice of the angle from which tips of corners are cut (`tips.lib.ts`), with an animated explanation (`tips.view.ts`)
-- size of one selected rectangle, circle or ellipse is written to its own numbers, not to a `transform`; its box is turned with it. A circle with other proportions becomes an `<ellipse>`
-- one selected `<line>` has two ends to drag (`x1 y1`, `x2 y2`) instead of the box with scaling and rotating, so it never gets a `transform`
+- scaling, turning and flipping (`changeElement()` in `transform.lib.ts`) write new numbers wherever it is possible: points of paths, polygons and lines, size of rectangles and ovals. The thickness of lines stays. A turned rectangle, ellipse or text gets one `rotate()` around its middle, by 90° only other numbers. A `transform` is still used for shapes with a clip or mask, with gradients and patterns which have to turn too, for elements without tools and for uneven scaling of text or turned rectangles
+- a plain group is only a holder: its content is changed, not the group. A circle with other proportions becomes an `<ellipse>`
+- one selected `<line>` has two ends to drag (`x1 y1`, `x2 y2`) and the round handle, there is no box for scaling
 - previews in real sizes (`preview` in `config.json`) are at the bottom of the tab "Document"
 - the document is in the hash of the url (`#…`), not in the query: it is never sent to a server and there is no limit of 8 KB. Old links with `?svg=` are read and changed to the new form
 - "Document: saved in the SVG" and "View: editor only" have their own tab "Document", between Properties and Shortcuts

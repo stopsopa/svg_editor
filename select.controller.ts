@@ -11,6 +11,7 @@ import {
   snapAngle,
   subtract,
   unionBox,
+  type Matrix,
   type Point,
   type Rect,
 } from "./geometry.lib.ts";
@@ -20,16 +21,17 @@ import type { Shortcut } from "./shortcuts.lib.ts";
 import { isKnown } from "./opaque.lib.ts";
 import {
   around,
+  changeElement,
   lineEnds,
   moveElement,
   moveLineEnd,
   ownBox,
+  partsOf,
   resizeElement,
   rotationAngle,
   scaleFromHandle,
   screenBox,
   takeSnapshot,
-  transformElement,
   type Corner,
   type LineEnd,
   type OwnBox,
@@ -63,6 +65,9 @@ export type SelectController = {
   destroy: () => void;
 };
 
+/** points of the overlay */
+type Turning = { corners: Point[]; knob: Point; centre: Point; angle: number };
+
 const CORNERS: [Corner, number, number][] = [
   ["nw", 0, 0], ["n", 0.5, 0], ["ne", 1, 0], ["e", 1, 0.5], ["se", 1, 1], ["s", 0.5, 1], ["sw", 0, 1], ["w", 0, 0.5],
 ]; // prettier-ignore
@@ -83,6 +88,8 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
 
   let marquee: Rect | null = null;
 
+  let turning: Turning | null = null;
+
   let hovered: SVGGraphicsElement | null = null;
 
   const toOverlay = (box: Rect): Rect => ({ ...box, ...overlay.toOverlay(box) });
@@ -98,6 +105,12 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
 
   function draw(g: SVGGElement): void {
     if (!active()) {
+      return;
+    }
+
+    if (turning) {
+      drawTurning(g, turning);
+
       return;
     }
 
@@ -176,6 +189,20 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
       }),
     );
 
+    const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+
+    const size = distance(a, b) || 1;
+
+    // always on the upper side
+    const side = b.x < a.x ? -1 : 1;
+
+    const knob = {
+      x: middle.x + ((b.y - a.y) / size) * 28 * side,
+      y: middle.y - ((b.x - a.x) / size) * 28 * side,
+    };
+
+    drawKnob(g, middle, knob, (event) => startRotate(event, boxOf(ends) as Rect, [a, b], knob));
+
     ([1, 2] as LineEnd[]).forEach((end) => {
       const mark = drawHandle(g, {
         at: [a, b][end - 1],
@@ -206,6 +233,75 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
 
       moveLineEnd(snapshot, end, e.shiftKey ? snapAngle(other, to, options.snap.angleDeg) : to, options.precision);
     });
+  }
+
+  /** The round handle for turning, on a short stick */
+  function drawKnob(g: SVGGElement, from: Point, at: Point, start: (event: PointerEvent) => void): void {
+    g.append(svgElement("line", { x1: at.x, y1: at.y, x2: from.x, y2: from.y, stroke: colors.selection }));
+
+    const mark = drawHandle(g, {
+      at,
+      shape: "circle",
+      size: handleSizePx + 1,
+      hitTolerance: hitTolerancePx,
+      color: colors.selection,
+      testid: "transform-rotate",
+    });
+
+    mark.addEventListener("pointerdown", (event) => {
+      if (event.button === 0) {
+        event.stopPropagation();
+
+        start(event);
+      }
+    });
+  }
+
+  /** While turning: the box from the beginning goes round with the mouse. A new one would jump and change its size */
+  function drawTurning(g: SVGGElement, { corners, knob, centre, angle }: Turning): void {
+    const turn = (p: Point): Point => apply(around(centre, rotation(angle)), p);
+
+    const at = turn(knob);
+
+    g.append(
+      svgElement("polygon", {
+        points: corners
+          .map(turn)
+          .map((p) => `${p.x},${p.y}`)
+          .join(" "),
+        fill: "none",
+        stroke: colors.selection,
+        "data-testid": "turning",
+      }),
+      svgElement("line", {
+        x1: centre.x,
+        y1: centre.y,
+        x2: at.x,
+        y2: at.y,
+        stroke: colors.selection,
+        "stroke-opacity": 0.4,
+      }),
+    );
+
+    drawKnob(g, at, at, () => {});
+
+    const label = svgElement("text", {
+      x: at.x + 14,
+      y: at.y - 8,
+      fill: colors.selection,
+      "font-size": 13,
+      "font-weight": 600,
+      "font-family": "sans-serif",
+      "paint-order": "stroke",
+      stroke: "#fff",
+      "stroke-width": 4,
+      "data-testid": "turning-angle",
+    });
+
+    // in the range which is easy to read: 270 is -90
+    label.textContent = `${Number((((((angle + 180) % 360) + 360) % 360) - 180).toFixed(1))}°`;
+
+    g.append(label);
   }
 
   /** Handles around any box. place: part of its width and height, and pixels outside of it -> point of the overlay */
@@ -243,25 +339,29 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
       handle(name, place(x, y, PAD), "square", (event) => scale(event, name));
     }
 
-    const [from, top] = [place(0.5, 0, PAD), place(0.5, 0, PAD + 22)];
-
-    g.append(svgElement("line", { x1: top.x, y1: top.y, x2: from.x, y2: from.y, stroke: colors.selection }));
-
-    handle("rotate", top, "circle", rotate);
+    drawKnob(g, place(0.5, 0, PAD), place(0.5, 0, PAD + 22), rotate);
   }
 
   /** Box along the sides of the screen, around everything what is selected */
   function drawCommonBox(g: SVGGElement, all: Rect): void {
     const box = toOverlay(all);
 
+    const place = (x: number, y: number, outside: number): Point => ({
+      x: box.x + box.width * x + (x * 2 - 1) * outside,
+      y: box.y + box.height * y + (y * 2 - 1) * outside,
+    });
+
     drawHandles(
       g,
-      (x, y, outside) => ({
-        x: box.x + box.width * x + (x * 2 - 1) * outside,
-        y: box.y + box.height * y + (y * 2 - 1) * outside,
-      }),
+      place,
       (event, corner) => startScale(event, all, corner),
-      (event) => startRotate(event, all),
+      (event) =>
+        startRotate(
+          event,
+          all,
+          [place(0, 0, 0), place(1, 0, 0), place(1, 1, 0), place(0, 1, 0)],
+          place(0.5, 0, PAD + 22),
+        ),
     );
   }
 
@@ -292,17 +392,19 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
       }),
     );
 
+    const place = (x: number, y: number, outside: number): Point => {
+      const p = overlay.toOverlay(onScreen(x, y));
+
+      const [along, down] = [(x * 2 - 1) * outside, (y * 2 - 1) * outside];
+
+      return { x: p.x + u.x * along + v.x * down, y: p.y + u.y * along + v.y * down };
+    };
+
     drawHandles(
       g,
-      (x, y, outside) => {
-        const p = overlay.toOverlay(onScreen(x, y));
-
-        const [along, down] = [(x * 2 - 1) * outside, (y * 2 - 1) * outside];
-
-        return { x: p.x + u.x * along + v.x * down, y: p.y + u.y * along + v.y * down };
-      },
+      place,
       (event, corner) => startResize(event, own, corner),
-      (event) => startRotate(event, screenBox(element) as Rect),
+      (event) => startRotate(event, screenBox(element) as Rect, corners, place(0.5, 0, PAD + 22)),
     );
   }
 
@@ -337,21 +439,37 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
     });
   }
 
-  const snapshots = (): Snapshot[] =>
-    selection
-      .elements()
-      .map(takeSnapshot)
-      .filter((s) => s !== null);
+  const snapshotsOf = (elements: SVGGraphicsElement[]): Snapshot[] =>
+    elements.map(takeSnapshot).filter((s) => s !== null);
+
+  const snapshots = (): Snapshot[] => snapshotsOf(selection.elements());
+
+  /** Scaling and turning, everything what is selected at once. Replaced elements stay selected */
+  function change(list: Snapshot[], onScreen: Matrix): void {
+    const replaced = new Map<Element, SVGGraphicsElement>();
+
+    list.forEach((snapshot, i) => {
+      const element = changeElement(snapshot, onScreen, options.precision);
+
+      if (element !== snapshot.element) {
+        replaced.set(snapshot.element, element);
+
+        list[i] = { ...snapshot, element };
+      }
+    });
+
+    if (selection.elements().some((e) => replaced.has(e))) {
+      selection.set(selection.elements().map((e) => replaced.get(e) || e));
+    }
+  }
 
   /** gesture changing elements: applied from the same beginning at every movement */
   function follow(
     event: PointerEvent,
     step: (client: Point, e: PointerEvent, list: Snapshot[]) => void,
-    click?: () => void,
+    { click, list = snapshots(), end }: { click?: () => void; list?: Snapshot[]; end?: () => void } = {},
   ): void {
     const start = { x: event.clientX, y: event.clientY };
-
-    const list = snapshots();
 
     let moved = false;
 
@@ -370,6 +488,8 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
         overlay.flush();
       },
       end: () => {
+        end?.();
+
         if (moved) {
           changed(true);
         } else {
@@ -398,7 +518,7 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
 
         list.forEach((snapshot) => moveElement(snapshot, by, options.precision));
       },
-      click,
+      { click },
     );
   }
 
@@ -408,26 +528,44 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
     // handles are drawn next to the box and grabbed somewhere around their middle
     const offset = { x: event.clientX - (box.x + box.width * x), y: event.clientY - (box.y + box.height * y) };
 
-    follow(event, (client, e, list) => {
-      const matrix = scaleFromHandle(box, handle, subtract(client, offset), {
-        proportional: e.shiftKey,
-        centred: e.altKey,
-      });
+    follow(
+      event,
+      (client, e, list) => {
+        const matrix = scaleFromHandle(box, handle, subtract(client, offset), {
+          proportional: e.shiftKey,
+          centred: e.altKey,
+        });
 
-      list.forEach((snapshot) => transformElement(snapshot, matrix, options.precision));
-    });
+        change(list, matrix);
+      },
+      { list: parts() },
+    );
   }
 
-  function startRotate(event: PointerEvent, box: Rect): void {
+  const parts = (): Snapshot[] => snapshotsOf(selection.elements().flatMap(partsOf));
+
+  /** corners, knob: how it looks at the beginning, in points of the overlay */
+  function startRotate(event: PointerEvent, box: Rect, corners: Point[], knob: Point): void {
     const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 
     const start = { x: event.clientX, y: event.clientY };
 
-    follow(event, (client, e, list) => {
-      const angle = rotationAngle(centre, start, client, e.shiftKey ? (options.snap.angleDeg / 15) * SNAP : 0);
+    follow(
+      event,
+      (client, e, list) => {
+        const angle = rotationAngle(centre, start, client, e.shiftKey ? (options.snap.angleDeg / 15) * SNAP : 0);
 
-      list.forEach((snapshot) => transformElement(snapshot, around(centre, rotation(angle)), options.precision));
-    });
+        change(list, around(centre, rotation(angle)));
+
+        turning = { corners, knob, centre: overlay.toOverlay(centre), angle };
+      },
+      {
+        list: parts(),
+        end: () => {
+          turning = null;
+        },
+      },
+    );
   }
 
   function startMarquee(event: PointerEvent): void {
@@ -618,5 +756,6 @@ export function selectShortcuts(current: () => SelectController | null, options:
     gesture("selectEnter", "double click", "go inside", "of a group, or edit points of a path"),
     gesture("selectShift", "Shift+drag", "constrain", "move along 45°, keep proportions, rotate by 15°, line at 45°"),
     gesture("selectAlt", "Alt+drag handle", "scale from the middle"),
+    gesture("selectRotate", "drag round handle", "turn", "everything what is selected, around its middle"),
   ];
 }

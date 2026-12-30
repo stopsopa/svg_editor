@@ -116,8 +116,8 @@ test("scale and rotate with handles, the element ends under the mouse", async ({
   await page.keyboard.press("ControlOrMeta+z");
   await expect(el("a")).toHaveAttribute("width", "20");
   const knob = await centreOf(canvas.getByTestId("transform-rotate"));
-  await drag(page, knob, { x: middle.x + 200, y: middle.y + 3 }, ["Shift"]);
-  expect(await el("a").getAttribute("transform")).toMatch(/rotate\(90\)/);
+  await drag(page, knob, { x: middle.x + 150, y: middle.y - 146 }, ["Shift"]);
+  await expect(el("a")).toHaveAttribute("transform", "rotate(45 20 20)");
   expect(gap(await centreOf(el("a")), middle)).toBeLessThan(0.7);
 });
 

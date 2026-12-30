@@ -45,9 +45,9 @@
         rotates by 15°, <b>⌥</b> scales from the middle. A line has only its two ends to move.
       </p>
       <p>
-        Moving a shape and changing the size of a rectangle or an oval change its own numbers, so the file stays simple.
-        Scaling of other shapes and rotating are written to the
-        <code>transform</code> attribute, <b>Apply transform</b> counts them into the path.
+        Everything selected is moved, scaled, turned and flipped at once, and the file stays simple: paths, polygons and
+        lines get new points, rectangles and ovals a new size. A turned rectangle has no number for its angle, so it
+        gets one <code>rotate()</code>. <b>Apply transform</b> counts it into a path.
       </p>
       <div data-testid="tool"></div>
       <h2>What goes wrong</h2>

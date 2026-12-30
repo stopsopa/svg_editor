@@ -22,6 +22,8 @@ const ACTION_ICONS: Record<string, string> = {
   duplicate: "M9 9h11v11H9zM5 15H4V4h11v1",
   group: "M3 7V3h4M17 3h4v4M21 17v4h-4M7 21H3v-4M7 7h6v6H7zM11 13v4h6v-6h-4",
   ungroup: "M3 3h8v8H3zM13 13h8v8h-8zM15 5h4v4M9 19H5v-4",
+  flipX: "M12 3v18M9 7v10H3zM15 7v10h6z",
+  flipY: "M3 12h18M7 9h10V3zM7 15h10v6z",
   forward: "M12 20V4M6 10l6-6 6 6",
   backward: "M12 4v16M6 14l6 6 6-6",
   front: "M5 3h14M12 21V7M6 13l6-6 6 6",

@@ -10,6 +10,7 @@ import { mountClipboard } from "./clipboard.controller.ts";
 import type { Config } from "./config.ts";
 import { drawShortcuts, mountDraw, type DrawTool } from "./draw.controller.ts";
 import { refreshEffect } from "./filter.panel.ts";
+import { scaling, unionBox, type Matrix } from "./geometry.lib.ts";
 import { mountSelect, selectShortcuts } from "./select.controller.ts";
 import {
   cloneWithNewIds,
@@ -22,7 +23,16 @@ import {
 } from "./selection.lib.ts";
 import { isPrimitive } from "./shapes.lib.ts";
 import { createShortcuts, isMac, trackHeld, type Context, type Registry } from "./shortcuts.lib.ts";
-import { applyTransform, moveElement, replaceWithPath, takeSnapshot } from "./transform.lib.ts";
+import {
+  applyTransform,
+  around,
+  changeElement,
+  moveElement,
+  partsOf,
+  replaceWithPath,
+  screenBox,
+  takeSnapshot,
+} from "./transform.lib.ts";
 import type { ViewSettings } from "./viewport.lib.ts";
 import { createWorkspace, isLockedIn, type Workspace } from "./workspace.ts";
 
@@ -301,6 +311,28 @@ export function createEditor(canvas: HTMLElement, config: Config, options: Edito
 
   const some = (): string | null => (selection.elements().length === 0 ? "nothing is selected" : null);
 
+  /** everything what is selected at once, around its common middle */
+  const flip = (id: string, label: string, explains: string, mirror: Matrix): Action => ({
+    id,
+    label,
+    explains,
+    disabled: some,
+    run: () => {
+      const elements = selection.elements();
+
+      const box = unionBox(elements.map(screenBox).filter((b) => b !== null));
+
+      if (box) {
+        const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+
+        elements
+          .flatMap(partsOf)
+          .map(takeSnapshot)
+          .forEach((s) => s && changeElement(s, around(middle, mirror), config.precision));
+      }
+    },
+  });
+
   const move = (id: string, label: string, direction: Direction, explains: string): Action => ({
     id,
     label,
@@ -371,6 +403,8 @@ export function createEditor(canvas: HTMLElement, config: Config, options: Edito
           selection.elements().flatMap((e) => (e.localName === "g" ? ungroupElement(e as SVGGElement) : [e])),
         ),
     },
+    flip("flipX", "Flip horizontally", "Left and right change places, like in a mirror.", scaling(-1, 1)),
+    flip("flipY", "Flip vertically", "Top and bottom change places.", scaling(1, -1)),
     move("forward", "Bring forward", "forward", "One step up: over the next element."),
     move("backward", "Send backward", "backward", "One step down: under the previous element."),
     move("front", "Bring to front", "front", "Over everything else in its group."),
