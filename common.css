@@ -134,5 +134,6 @@ mark {
   background: #3c4043;
   color: #fff;
   font-size: 12px;
+  white-space: pre-line;
   --popover-offset: 6px;
 }

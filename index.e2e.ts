@@ -142,11 +142,35 @@ test("shapes, conversion to path is one-way with undo offered", async ({ page })
   await page.keyboard.press("v");
   const before = await sourceText(page);
   const button = page.getByTestId("action-toPath");
-  await expect(button.getByTestId("one-way")).toBeVisible();
+  await button.hover();
+  await expect(page.getByTestId("tooltip")).toContainText("One-way");
+  await expect(page.getByTestId("tooltip")).toContainText("Changes a rectangle");
   await button.click();
   await expect(canvas.locator('rect[stroke="currentColor"]')).toHaveCount(0);
   await page.locator("popover-toaster").getByText("Undo").click();
   expect(await sourceText(page)).toBe(before);
+});
+
+test("actions: icons with a name, a tooltip saying what they do, only one-way ones are red", async ({ page }) => {
+  const { at } = await open(page);
+  const spot = await at("a", 20, 20);
+  await page.mouse.click(spot.x, spot.y);
+  const buttons = await page.locator("[data-action]").evaluateAll((list) =>
+    list.map((e) => {
+      const [r, , b] = (getComputedStyle(e).color.match(/\d+/g) || []).map(Number);
+      const { action, tip, oneWay } = (e as HTMLElement).dataset;
+      return { action, lines: tip?.split("\n").length || 0, name: e.ariaLabel, red: r > b, oneWay: oneWay === "" };
+    }),
+  );
+  expect(buttons.length).toBeGreaterThan(20);
+  for (const { action, lines, name, red, oneWay } of buttons) {
+    expect(red, action).toBe(oneWay);
+    expect(name, action).toBeTruthy();
+    expect(lines, action).toBeGreaterThan(1);
+  }
+  const icons = page.locator("[data-action]:has(svg)");
+  await expect(icons).toHaveCount(buttons.length);
+  expect(await icons.evaluateAll((list) => list.map((e) => e.textContent?.trim()).join(""))).toBe("");
 });
 
 test("every one-way action is undone to identical text", async ({ page }) => {
@@ -178,7 +202,7 @@ test("every one-way action is undone to identical text", async ({ page }) => {
   });
   await open(page);
   const oneWay = await page
-    .locator("[data-action]:has([data-testid=one-way])")
+    .locator("[data-action][data-one-way]")
     .evaluateAll((list) => list.map((e) => (e as HTMLElement).dataset.action));
   // a new one-way action without a fixture fails here
   expect(oneWay.sort()).toEqual(Object.keys(fixtures).sort());

@@ -301,9 +301,10 @@ export function createEditor(canvas: HTMLElement, config: Config, options: Edito
 
   const some = (): string | null => (selection.elements().length === 0 ? "nothing is selected" : null);
 
-  const move = (id: string, label: string, direction: Direction): Action => ({
+  const move = (id: string, label: string, direction: Direction, explains: string): Action => ({
     id,
     label,
+    explains,
     disabled: some,
     run: () => reorder(selection.elements(), direction),
   });
@@ -312,6 +313,7 @@ export function createEditor(canvas: HTMLElement, config: Config, options: Edito
     {
       id: "delete",
       label: "Delete",
+      explains: "Removes selected elements.",
       disabled: some,
       run: () => {
         selection.elements().forEach((e) => e.remove());
@@ -322,6 +324,7 @@ export function createEditor(canvas: HTMLElement, config: Config, options: Edito
     {
       id: "duplicate",
       label: "Duplicate",
+      explains: "Makes a copy next to the original.",
       disabled: some,
       run: () => {
         const elements = selection.elements();
@@ -341,6 +344,7 @@ export function createEditor(canvas: HTMLElement, config: Config, options: Edito
     {
       id: "group",
       label: "Group",
+      explains: "Puts selected elements into one group, so they are moved and changed together.",
       disabled: some,
       run: () => {
         const group = groupElements(selection.elements());
@@ -353,6 +357,7 @@ export function createEditor(canvas: HTMLElement, config: Config, options: Edito
     {
       id: "ungroup",
       label: "Ungroup",
+      explains: "Takes elements out of the group.",
       loses: "The group with its id is gone, its attributes went to the elements.",
       disabled: () => {
         const groups = selection.elements().filter((e) => e.localName === "g");
@@ -366,13 +371,14 @@ export function createEditor(canvas: HTMLElement, config: Config, options: Edito
           selection.elements().flatMap((e) => (e.localName === "g" ? ungroupElement(e as SVGGElement) : [e])),
         ),
     },
-    move("forward", "Bring forward", "forward"),
-    move("backward", "Send backward", "backward"),
-    move("front", "Bring to front", "front"),
-    move("back", "Send to back", "back"),
+    move("forward", "Bring forward", "forward", "One step up: over the next element."),
+    move("backward", "Send backward", "backward", "One step down: under the previous element."),
+    move("front", "Bring to front", "front", "Over everything else in its group."),
+    move("back", "Send to back", "back", "Under everything else in its group."),
     {
       id: "toPath",
       label: "Convert to path",
+      explains: "Changes a rectangle, circle, line… to a path with points which can be moved one by one.",
       loses: "It is not a rectangle, circle… any more: no width, radius or corners to edit.",
       disabled: () =>
         selection.elements().some((e) => isPrimitive(e.localName)) ? null : "no rectangle, circle, line… is selected",
@@ -381,6 +387,7 @@ export function createEditor(canvas: HTMLElement, config: Config, options: Edito
     {
       id: "applyTransform",
       label: "Apply transform",
+      explains: "Writes moving, turning and scaling into the numbers of the shape.",
       loses: "The transform attribute and the original numbers are gone, the shape is the same.",
       disabled: () =>
         selection

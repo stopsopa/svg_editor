@@ -991,7 +991,7 @@ Some actions cannot be turned back by another action of the editor, because they
 **Rules — clear information, and always revertable with undo**
 
 1. Every such action is registered with `oneWay: { loses: "…" }`. From that one flag:
-   - its button / menu item carries a visible **one-way mark** (icon + "one-way" label), the same everywhere
+   - its button / menu item is **red**, the same everywhere; its tooltip says "One-way" and what is lost, its accessible name ends with "one-way"
    - its tooltip says in plain words what will be lost (text of `loses`)
    - right after it runs, a toast (`popover-vanilla-toast`) says what happened and offers the way back: `Rectangle converted to path — Undo (⌘Z)` with an **Undo** button
 2. **Exactly one history step.** Undo restores the document to the **identical text** as before the action (same element, same attributes, same place in the tree, same number notation); redo re-applies it.

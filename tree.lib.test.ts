@@ -72,13 +72,13 @@ describe("actions", () => {
     const log: string[] = [];
     const actions = createActions({ commit: () => log.push("commit"), announce: (m) => log.push(m) });
     actions.register([
-      { id: "a", label: "A", run: () => log.push("a") },
-      { id: "b", label: "B", loses: "x is lost", run: () => log.push("b") },
-      { id: "c", label: "C", disabled: () => "nothing selected", run: () => log.push("c") },
+      { id: "a", label: "A", explains: "", run: () => log.push("a") },
+      { id: "b", label: "B", explains: "", loses: "x is lost", run: () => log.push("b") },
+      { id: "c", label: "C", explains: "", disabled: () => "nothing selected", run: () => log.push("c") },
     ]);
     assert.deepStrictEqual([actions.run("a"), actions.run("b"), actions.run("c")], [true, true, false]);
     assert.deepStrictEqual(log, ["a", "commit", "b", "commit", "B: done. x is lost"]);
     assert.throws(() => actions.run("zzz"));
-    assert.throws(() => actions.register([{ id: "a", label: "A", run: () => {} }]));
+    assert.throws(() => actions.register([{ id: "a", label: "A", explains: "", run: () => {} }]));
   });
 });

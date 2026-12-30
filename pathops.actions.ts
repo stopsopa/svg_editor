@@ -133,9 +133,10 @@ export function mountPathOperations(
       );
     });
 
-  const boolean = (id: Operation, label: string, loses: string): Action => ({
+  const boolean = (id: Operation, label: string, explains: string, loses: string): Action => ({
     id,
     label,
+    explains,
     loses,
     disabled: some(2, shapes, "shape"),
     run: () => {
@@ -145,9 +146,10 @@ export function mountPathOperations(
     },
   });
 
-  const cover = (id: string, label: string, kind: CoverKind): Action => ({
+  const cover = (id: string, label: string, kind: CoverKind, explains: string): Action => ({
     id,
     label,
+    explains,
     disabled: some(2, selection.elements, "element"),
     run: () => {
       const all = selection.elements();
@@ -163,13 +165,24 @@ export function mountPathOperations(
   });
 
   const list: Action[] = [
-    boolean("unite", "Union", "Shapes became one, they can't be moved separately."),
-    boolean("subtract", "Difference", "Upper shapes were cut out of the lowest one and are gone."),
-    boolean("intersect", "Intersection", "Only the common part is left."),
-    boolean("exclude", "Exclusion", "Shapes became one without the common part."),
+    boolean("unite", "Union", "Joins shapes into one.", "Shapes became one, they can't be moved separately."),
+    boolean(
+      "subtract",
+      "Difference",
+      "Cuts upper shapes out of the lowest one.",
+      "Upper shapes were cut out of the lowest one and are gone.",
+    ),
+    boolean("intersect", "Intersection", "Leaves the part common for all shapes.", "Only the common part is left."),
+    boolean(
+      "exclude",
+      "Exclusion",
+      "Leaves everything without the common part.",
+      "Shapes became one without the common part.",
+    ),
     {
       id: "offset",
       label: "Offset",
+      explains: "Moves the outline out by the distance, or in when it is negative.",
       loses: "The original outline is replaced with the parallel one.",
       disabled: () => some(1, shapes, "a shape")() || (settings.distance === 0 ? "distance is 0" : null),
       run: () => {
@@ -203,6 +216,7 @@ export function mountPathOperations(
     {
       id: "simplify",
       label: "Simplify",
+      explains: "Removes points which are not needed, within the tolerance.",
       loses: "Points which were not needed are gone, the shape could move by the tolerance.",
       disabled: some(1, paths, "a path"),
       run: () => paths().forEach((path) => save(path, simplifyPath(load(path), settings.tolerance))),
@@ -210,6 +224,7 @@ export function mountPathOperations(
     {
       id: "flatten",
       label: "Flatten",
+      explains: "Changes curves to short straight lines, within the tolerance.",
       loses: "Curves are many straight lines now.",
       disabled: some(1, paths, "a path"),
       run: () => paths().forEach((path) => save(path, flattenPath(load(path), settings.tolerance))),
@@ -217,6 +232,7 @@ export function mountPathOperations(
     {
       id: "trim",
       label: "Trim",
+      explains: "Leaves only the part of the line between from % and to %.",
       loses: "The part outside of from - to is gone.",
       disabled: () =>
         some(1, paths, "a path")() ||
@@ -226,21 +242,30 @@ export function mountPathOperations(
     {
       id: "extend",
       label: "Extend ends",
+      explains: "Makes open lines longer by the distance, on both ends.",
       disabled: () =>
         some(1, paths, "a path")() ||
         (paths().some((p) => load(p).some((s) => !s.closed)) ? null : "all lines are closed"),
       run: each((path, sub) => extendSubpath(path, sub, Math.abs(settings.distance))),
     },
-    { id: "reverse", label: "Reverse", disabled: some(1, paths, "a path"), run: each(reverse) },
+    {
+      id: "reverse",
+      label: "Reverse",
+      explains: "Turns the direction of drawing: the beginning becomes the end.",
+      disabled: some(1, paths, "a path"),
+      run: each(reverse),
+    },
     {
       id: "closePath",
       label: "Close / open",
+      explains: "Joins the end with the beginning, or opens a closed path.",
       disabled: some(1, paths, "a path"),
       run: each((path, sub) => (path[sub].closed ? openSubpath(path, sub) : closeSubpath(path, sub))),
     },
     {
       id: "splitPath",
       label: "Split at points",
+      explains: "Cuts the path at points selected with the node tool.",
       disabled: () => ((editor.bezier()?.selected().length || 0) > 0 ? null : "select points with the node tool"),
       run: () => {
         const bezier = editor.bezier();
@@ -260,6 +285,7 @@ export function mountPathOperations(
     {
       id: "join",
       label: "Join ends",
+      explains: "Connects open lines at their nearest ends.",
       disabled: () => {
         const open = paths().flatMap((p) => load(p).filter((s) => !s.closed)).length;
 
@@ -290,6 +316,7 @@ export function mountPathOperations(
     {
       id: "crossings",
       label: "Points at crossings",
+      explains: "Adds points where selected paths cross each other.",
       disabled: some(2, paths, "path"),
       run: () => {
         const all = paths();
@@ -309,11 +336,12 @@ export function mountPathOperations(
         all.forEach((path, i) => path.setAttribute("d", results[i]));
       },
     },
-    cover("clip", "Clip with the top one", "clip-path"),
-    cover("mask", "Mask with the top one", "mask"),
+    cover("clip", "Clip with the top one", "clip-path", "Shows the others only inside of the top shape."),
+    cover("mask", "Mask with the top one", "mask", "The top shape decides what is visible: white shows, black hides."),
     {
       id: "releaseCover",
       label: "Release clip / mask",
+      explains: "Removes the clip or mask and shows its shape again.",
       loses: "The shape is a normal one again and the connection is gone.",
       disabled: () =>
         selection.elements().some((e) => coverOf(e, "clip-path") || coverOf(e, "mask"))

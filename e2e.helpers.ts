@@ -52,8 +52,18 @@ export type Spot = { x: number; y: number };
 
 export const gap = (p: Spot, q: Spot): number => Math.hypot(p.x - q.x, p.y - q.y);
 
+/** Handles are created again with every redraw, so one can disappear between finding and measuring it */
 export async function centreOf(target: Locator): Promise<Spot> {
-  const box = await target.boundingBox();
+  let box = null;
+
+  for (let i = 0; i < 5 && box === null; i += 1) {
+    // two frames: everything waiting for a redraw is drawn
+    await target
+      .page()
+      .evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(null)))));
+
+    box = await target.boundingBox();
+  }
 
   if (box === null) {
     throw new Error(`not visible: ${target}`);

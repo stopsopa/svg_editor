@@ -3,12 +3,14 @@
  * common for all: one action = one step of the history.
  *
  * Some of them can't be turned back by any other action (a rectangle changed to a path is not a rectangle any more).
- * They have "loses": the button gets a mark, the tooltip says what is lost, and after running there is a message with
+ * They have "loses": the button is red, the tooltip says what is lost, and after running there is a message with
  * the button Undo. Undo has to give back identical text, a test runs over all actions of the list and checks it.
  */
 export type Action = {
   id: string;
   label: string;
+  /** one sentence for the tooltip: what it does */
+  explains: string;
   /** what can't be recovered, only for one-way actions */
   loses?: string;
   /** null: can be used now, text: why not */

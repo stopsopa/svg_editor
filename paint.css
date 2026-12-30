@@ -124,6 +124,29 @@
   }
 }
 
+/* toolbar.view.ts: blue can be turned back by another action, red (one-way) only by undo */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+
+  [aria-disabled="true"] {
+    opacity: 0.45;
+  }
+
+  button[data-action]:has(> svg) {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+
+    svg {
+      display: block;
+      margin: auto;
+    }
+  }
+}
+
 .text-editor {
   position: absolute;
   z-index: 2;
