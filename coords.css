@@ -1,0 +1,136 @@
+/* Styles of coords.html: the "stage" building block (svg + overlay + readouts), playground and gallery cards. */
+.case-study {
+  section {
+    margin-bottom: 32px;
+  }
+
+  h2 {
+    font-size: 18px;
+    border-bottom: 1px solid var(--color-border);
+    padding-bottom: 4px;
+  }
+
+  .case-code {
+    background: var(--color-bg-soft);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    padding: 8px 12px;
+    overflow: auto;
+  }
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 16px;
+}
+
+.gallery-card {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 12px;
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+  }
+
+  p {
+    margin: 0 0 8px;
+  }
+
+  .gallery-try {
+    color: var(--color-muted);
+  }
+
+  &:target {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 2px #1a73e833;
+  }
+}
+
+.stage {
+  margin-top: 8px;
+
+  .stage-canvas {
+    position: relative;
+    border: 1px dashed var(--color-border);
+    background: var(--color-bg-soft);
+    /* visible on purpose: a dot dragged out of the box has to stay visible and grabbable */
+    overflow: visible;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  .stage-artwork {
+    display: block;
+  }
+
+  .stage-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .stage-anchor {
+    fill: #ffffff;
+    stroke: var(--color-primary);
+    stroke-width: 1.5;
+  }
+
+  .stage-anchor-selected {
+    fill: var(--color-primary);
+  }
+
+  .stage-cursor {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    border-radius: 50%;
+    background: var(--color-warning);
+    opacity: 0.8;
+    pointer-events: none;
+  }
+
+  .stage-info {
+    margin-top: 8px;
+    font-size: 12px;
+  }
+
+  .stage-buttons {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .stage-readout {
+    color: var(--color-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .stage-changed {
+    background: #fde293;
+    color: var(--color-text);
+  }
+
+  &[data-mode="naive"] .stage-canvas {
+    border-color: var(--color-error);
+  }
+}
+
+.playground-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 4px 16px;
+  margin-bottom: 8px;
+
+  .playground-slider {
+    display: grid;
+    grid-template-columns: 90px 1fr 40px;
+    align-items: center;
+    gap: 8px;
+  }
+}

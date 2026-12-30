@@ -24,7 +24,7 @@
 # Usage (from any directory, keep it running in its own terminal tab):
 #
 #   /bin/bash dev.sh
-#     serves project on http://localhost:4455, restarts the server if it dies
+#     serves project on http://localhost:4435, restarts the server if it dies
 #
 #   PORT=8080 /bin/bash dev.sh
 #     the same on port 8080
@@ -72,7 +72,7 @@ RESET=$'\033[0m'
 
 cd "${_DIR}"
 
-export PORT="${PORT:-4455}"
+export PORT="${PORT:-4435}"
 
 export HOST="${HOST:-localhost}"
 

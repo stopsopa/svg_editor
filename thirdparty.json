@@ -1,0 +1,7 @@
+{
+  "importmap": {
+    "dompurify": "./node_modules/dompurify/dist/purify.es.mjs",
+    "idiomorph": "./node_modules/idiomorph/dist/idiomorph.esm.js"
+  },
+  "scripts": ["./node_modules/lz-string/libs/lz-string.min.js"]
+}

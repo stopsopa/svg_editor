@@ -1,0 +1,78 @@
+/* Styles of dashboard.html only: filters row and grid of case study cards. */
+.dashboard {
+  .dashboard-top {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .dashboard-progress {
+    color: var(--color-muted);
+  }
+
+  .dashboard-filters {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+
+    .input-wrapper {
+      flex: 1;
+      max-width: 320px;
+    }
+  }
+
+  .dashboard-group-title {
+    margin: 24px 0 8px;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+
+  .dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 12px;
+  }
+
+  .dashboard-card {
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    .dashboard-card-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      h3 {
+        margin: 0;
+        font-size: 15px;
+        flex: 1;
+      }
+    }
+
+    .dashboard-card-phase {
+      color: var(--color-muted);
+      font-size: 12px;
+    }
+
+    p {
+      margin: 0;
+      flex: 1;
+    }
+  }
+
+  .dashboard-empty {
+    color: var(--color-muted);
+    padding: 24px 0;
+  }
+
+  .dashboard-libonly li {
+    margin-bottom: 4px;
+  }
+}

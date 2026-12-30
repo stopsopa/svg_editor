@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coordinates</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-hj0A3uVb3uqMpAhhcIId4CINtqd3mwNMIkW1/rcaCIs='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./coords.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./coords.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+    <main class="page-main case-study">
+      <section>
+        <h2>What a group transform does</h2>
+        <p>
+          <code>&lt;g&gt;</code> is a group, a folder for shapes. <code>transform</code> on it says: everything inside,
+          draw it moved, scaled or rotated. The numbers written inside the shapes do not change, only where they end
+          up on screen changes.
+        </p>
+        <pre class="case-code">&lt;g transform="translate(100,50) scale(2)"&gt;
+  &lt;path d="M10 10 L50 10" /&gt;
+&lt;/g&gt;</pre>
+        <table class="result-table">
+          <thead>
+            <tr>
+              <th>point in d (what is written)</th>
+              <th>× 2 (scale)</th>
+              <th>+ 100,50 (translate)</th>
+              <th>where it is drawn</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>10, 10</td>
+              <td>20, 20</td>
+              <td>120, 70</td>
+              <td><strong>120, 70</strong></td>
+            </tr>
+            <tr>
+              <td>50, 10</td>
+              <td>100, 20</td>
+              <td>200, 70</td>
+              <td><strong>200, 70</strong></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          So every shape lives in two worlds: <strong>local coordinates</strong> (numbers in the file, the only thing
+          the editor may change) and <strong>screen coordinates</strong> (what you see, where the mouse is). Groups
+          nest and multiply, a shape may have its own transform, and the gap exists even with no transform at all: a
+          <code>viewBox</code> of 640 units shown 320 pixels wide makes every unit half a pixel, plus the zoom of the
+          editor.
+        </p>
+        <p>
+          The browser already knows the whole chain, because it needs it to draw, and gives it as
+          <code>element.getScreenCTM()</code>. <code>coords.lib.ts</code> takes that matrix: local → screen is one
+          multiplication, screen → local the same with the inverse. Nothing is approximated.
+        </p>
+      </section>
+
+      <section>
+        <h2>Playground</h2>
+        <p>
+          Change the transform of the group and the zoom, then drag the ends of the line. The dots are drawn through
+          <code>coords.lib.ts</code> and stay on the line whatever you set.
+        </p>
+        <div data-testid="playground"></div>
+      </section>
+
+      <section>
+        <h2>Error gallery</h2>
+        <p>
+          What goes wrong when the two worlds are mixed. Every card has the same line in a real svg, a switch between
+          the naive way and the fixed one, and readouts measured in pixels. "play" replays a drag in both modes.
+        </p>
+        <div class="gallery" data-testid="gallery"></div>
+      </section>
+
+      <section>
+        <h2>Fixtures</h2>
+        <p>
+          The same line under many kinds of transforms. <code>coords.e2e.ts</code> measures each of them in both
+          modes: fixed has to be within half a pixel, naive has to be measurably wrong.
+        </p>
+        <div class="gallery" data-testid="fixtures"></div>
+      </section>
+    </main>
+  </body>
+</html>

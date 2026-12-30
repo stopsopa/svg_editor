@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overlay</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-hj0A3uVb3uqMpAhhcIId4CINtqd3mwNMIkW1/rcaCIs='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./overlay.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./overlay.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+    <main class="page-main case-study">
+      <section>
+        <h2>What the overlay is</h2>
+        <p>On the canvas there are two kinds of things:</p>
+        <ul>
+          <li><strong>artwork</strong>: the drawing itself, what is in the svg file, in the source text, in the link</li>
+          <li>
+            <strong>editor graphics</strong>: everything the editor draws <em>about</em> the artwork to make it
+            editable: anchor dots, handle lines, selection outline, canvas border, guides
+          </li>
+        </ul>
+        <p>
+          The second group is the <strong>overlay</strong>. Think of a sheet of glass laid over the drawing, on which
+          the editor draws with a marker: it shows where things are and gives the mouse something to grab, but it is
+          not part of the picture and must never end up in the file.
+        </p>
+        <p>
+          The obvious shortcut is to append the dots into the user's svg, next to the shapes. The cards below show
+          what that breaks. The solution is a separate <code>&lt;svg&gt;</code> stacked exactly over the artwork,
+          living in screen pixels, with positions taken from <code>coords.lib.ts</code>:
+        </p>
+        <pre class="case-code">&lt;div class="canvas"&gt;          artwork and overlay share this box
+  &lt;div&gt; #shadow-root
+    &lt;svg&gt;                    the artwork: ONLY the user's content, nothing else ever
+  &lt;svg data-overlay&gt;         same size, on top, 1 unit = 1 screen pixel
+    &lt;g data-layer="viewport"&gt;    canvas border, grid
+    &lt;g data-layer="selection"&gt;   outlines, bounding box
+    &lt;g data-layer="bezier"&gt;      handle lines, anchors, handles
+    &lt;g data-layer="guides"&gt;      snap guides, hover
+&lt;/div&gt;</pre>
+      </section>
+
+      <section>
+        <h2>Error gallery</h2>
+        <p>
+          Every card is a real scene with a line whose ends can be dragged, a switch between the naive way and the
+          fixed one, and readouts measured on the page. <code>overlay.e2e.ts</code> checks the same numbers in both
+          modes.
+        </p>
+        <div class="gallery" data-testid="gallery"></div>
+      </section>
+    </main>
+  </body>
+</html>

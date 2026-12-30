@@ -1,0 +1,160 @@
+/*
+ * Styles shared by every page of the svg editor (main editor, dashboard, case studies).
+ * Page specific styles live next to the page: [page].css
+ *
+ * Contains: Inter font classes (.iter / .noiter), base of the page, shared header of pages
+ * (rendered by common.ts), fatal message, small reusable pieces (badges, chips, cards).
+ * Buttons and form controls are styled by gcp-css.css (class "gcp-css").
+ */
+.iter {
+  font-family: "Inter", sans-serif;
+  font-feature-settings:
+    "liga" 1,
+    "calt" 1,
+    "zero",
+    "ss01";
+}
+
+.noiter {
+  font-family: revert;
+  font-feature-settings: revert;
+}
+
+@supports (font-variation-settings: normal) {
+  .iter {
+    font-family: "Inter var", sans-serif;
+  }
+}
+
+:root {
+  --color-text: #202124;
+  --color-muted: #5f6368;
+  --color-border: #dadce0;
+  --color-bg: #ffffff;
+  --color-bg-soft: #f8f9fa;
+  --color-primary: #1a73e8;
+  --color-error: #d93025;
+  --color-warning: #e8710a;
+  --color-ok: #188038;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--color-text);
+  background: var(--color-bg);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+  background: var(--color-bg-soft);
+  border: 1px solid var(--color-border);
+  border-radius: 3px;
+  padding: 0 3px;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg-soft);
+
+  .page-header-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .page-header-spacer {
+    flex: 1;
+  }
+
+  a {
+    color: var(--color-primary);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .page-header-disabled {
+    color: var(--color-muted);
+  }
+}
+
+.page-main {
+  padding: 16px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.fatal {
+  margin: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-error);
+  border-radius: 4px;
+  color: var(--color-error);
+  background: #fce8e6;
+  white-space: pre-wrap;
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  white-space: nowrap;
+
+  &[data-status="done"] {
+    color: var(--color-ok);
+    border-color: var(--color-ok);
+  }
+
+  &[data-status="in progress"] {
+    color: var(--color-warning);
+    border-color: var(--color-warning);
+  }
+}
+
+.chip {
+  display: inline-block;
+  padding: 0 6px;
+  margin: 0 4px 4px 0;
+  border-radius: 3px;
+  font-size: 12px;
+  border: 1px solid var(--color-border);
+  color: var(--color-muted);
+  text-decoration: none;
+
+  &[href]:hover {
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+}
+
+.result-table {
+  border-collapse: collapse;
+
+  td,
+  th {
+    border: 1px solid var(--color-border);
+    padding: 4px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    background: var(--color-bg-soft);
+  }
+}

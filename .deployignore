@@ -1,0 +1,27 @@
+# What is NOT deployed to GitHub Pages (gitignore syntax), read by: gitignore.js .deployignore
+# Written as an allowlist: everything is ignored first, then what should ship is let back in.
+# A new file is NOT published unless a line is added for it here.
+# Check the result without copying anything:  xx site:list
+# Third party files from node_modules are not listed here, they are copied from thirdparty.json (see site.sh)
+
+# 1. nothing ships by default
+/*
+
+# 2. pages, their styles and generated scripts
+!/*.html
+!/*.css
+!/*.js
+!/config.json
+
+# 3. icons and libraries copied into the project
+!/svg/
+!/queryparams/
+/queryparams/**/*.ts
+
+# 4. but never these, even though they match above
+/gitignore.js
+/*.test.js
+/*.e2e.js
+/server.js
+/xx.js
+/*.config.js

@@ -166,7 +166,7 @@ While working, two things run all the time, each in its own terminal tab:
 
 ```sh
 /bin/bash transpilation.sh    # typescript in watch mode: every saved [file].ts → [file].js
-/bin/bash dev.sh              # static server: http://localhost:4455  (PORT=8080 /bin/bash dev.sh for another port)
+/bin/bash dev.sh              # static server: http://localhost:4435  (PORT=8080 /bin/bash dev.sh for another port)
 ```
 
 Both are **supervisors**, built on the trick from `dev.server.watch.sh` of the telazekah project: an endless loop that starts the process, waits for it, and starts it again when it ends — plus a **marker in the command line** of the process, by which leftovers of earlier runs are found (`pkill -f`) and killed before every start. So a watcher that crashes does not leave pages silently running old `*.js`, and a dead server comes back by itself.
@@ -655,6 +655,8 @@ The second group is the **overlay** — a sheet of glass over the drawing on whi
 - `redraw()` scheduled (once per animation frame) on every cause of movement: document change, selection change, zoom, pan, canvas resize (`ResizeObserver`)
 - artwork and overlay sit in the same positioned box → page scroll and layout shifts move both together, no redraw needed
 - during a drag the overlay is redrawn in the same frame as the artwork is mutated
+
+**Style isolation (O6) — confirmed on the case study (2026-12-30): plan A works.** `overlay.e2e.ts` runs every scene with the artwork hosted in a shadow root: marks sit on the line ends within 0.5px, real mouse drags end under the cursor, `shadowRoot.elementFromPoint` finds elements inside, and the style sheet of the artwork does not reach the page. In addition overlay marks are painted with inline `!important` styles. Plan B is not needed. Original text:
 
 **Style isolation (O6) — to confirm on the case study**
 
@@ -1782,6 +1784,25 @@ For every module, in this order, and the next module is not started before the l
 
 Every case study's e2e starts from the same smoke checks: page loads · no console errors · no failed network request · header link back to dashboard works · the main interaction of the module works.
 
+### State of the work (2026-12-30)
+
+P1 and P2 are built and green: 153 unit tests (`node --test`) and 94 browser tests (Playwright, also run against the assembled `_site/`). Server port is 4435.
+
+Deviations from this plan made while building, to be confirmed or corrected:
+
+| planned | built | why |
+| --- | --- | --- |
+| demo animations as SVG animations in a modal on every case study | a "play" button on the card / page which replays a real drag through the real code, picture and text changing together, in naive and fixed mode | it shows the actual behaviour instead of a drawn imitation, and the same replay is what the tests assert; the modal can wrap it later |
+| vocabulary and API of `bezier` in a "Reference" modal with tabs | a collapsed `<details>` block "Reference: gestures and the seven valid states" | the modal and tabs skills are not brought in yet; content is the same and out of the main view |
+| floating toolbar next to the anchor for node types | buttons above the canvas + keys `1` `2` `3` | floating toolbar skill not brought in yet; planned for the editor assembly (P5) |
+| keys handled only by the `shortcuts` registry | `bezier.ts` binds Delete, `1` `2` `3` and arrows itself | the registry is P4; these bindings move there then |
+| double click through the browser `dblclick` event | recognised inside `mountBezier` from two clicks (`pointer.doubleClickMs`) | marks are redrawn between the clicks and the pointer is captured, so the browser reports no `click` / `dblclick` at all |
+| blocking message through `alert-webcomponent` | plain `.fatal` box in `common.ts` | skill not brought in yet; planned with the editor layout (P3) |
+| tooltips through `popover-vanilla-tooltip` | none yet (no `title` attributes are used either) | planned with the editor layout (P3) |
+| new segments written without separator | a new segment gets a space before it when the path separates its segments with spaces | readability of the result (`L5 5 Z`, not `L5 5Z`) |
+| insert an anchor on an arc, hit test of arc segments | not supported: arcs stay arcs and are left alone | stated as a limit of this version in `bezier.lib.ts` |
+| `xx dev` starting server and watcher | `xx dev` = server, `xx transpile` = watcher, two terminal tabs | as decided when `dev.sh` and `transpilation.sh` were created |
+
 ### Order of work — vertical slices (decided)
 
 Not "all foundations first, features later". Each phase is a **slice that ends in something you can open and try**, and a lib is built when its first user needs it — so no interface is designed before anything uses it, and there is never a long stretch with nothing to look at. Inside a phase the modules are listed in build order.
@@ -1799,19 +1820,24 @@ Not "all foundations first, features later". Each phase is a **slice that ends i
 | P9    | `boolean` → `offset`                                                                                                              | union, difference, intersection, exclusion; parallel paths                                       |
 | P10   | whole-editor flows, README                                                                                                        | the finished editor, with tests that walk through it end to end                                  |
 
-- [ ] **P1 tooling and pipeline**
+- [x] **P1 tooling and pipeline** (pipeline itself not yet run on GitHub: nothing was pushed)
   - [x] `.nvmrc` + `.tool-versions` (node 26.15.1, pnpm 10.33.0)
   - [x] `typescript`, `tsconfig.json`, `tsconfig.build.json`, `package.json` `"type": "module"`
   - [x] `server.ts`, `dev.sh`, `transpilation.sh`
   - [x] `.gitignore` (`*.js`, `!gitignore.js`)
-  - [ ] `xx` commands (`xx` skill), prettier (`prettier` skill, local only)
-  - [ ] `config.ts` (`loadConfig` with `fetch`, validation) + first `config.json`
-  - [ ] Playwright: `@playwright/test`, `playwright.config.ts`, `xx e2e`, one trivial test
-  - [ ] importmap + `thirdparty.json` for npm packages, **smoke test of the whole setup** (`.ts` importing `.ts`, a package through importmap, `LZString` classic script, config, CSP hash, same lib in `node --test`)
-  - [ ] `common.css` (Inter), `common.ts` (shared header), `casestudies.ts` registry + `dashboard.html` (§3.1)
-  - [ ] `.deployignore`, `site.sh`, `xx site` / `xx site:list`
-  - [ ] workflow `pages.yml` (type → build → test → deploy) + `github-actions-fix`
-- [ ] **P2 bezier standalone** — `geometry` (minimal), `coords` (§4.4), `overlay` (§4.6), `pathdata` (§4.2), `bezier` (§5); each with its case study page, error gallery and tests before the next one starts
+  - [x] `xx` commands (`xx` skill), prettier (`prettier` skill, local only)
+  - [x] `config.ts` (`loadConfig` with `fetch`, validation) + first `config.json`
+  - [x] Playwright: `@playwright/test`, `playwright.config.ts`, `xx e2e`, one trivial test
+  - [x] importmap + `thirdparty.json` for npm packages, **smoke test of the whole setup** (`.ts` importing `.ts`, a package through importmap, `LZString` classic script, config, CSP hash, same lib in `node --test`)
+  - [x] `common.css` (Inter), `common.ts` (shared header), `casestudies.ts` registry + `dashboard.html` (§3.1)
+  - [x] `.deployignore`, `site.sh`, `xx site` / `xx site:list`
+  - [x] workflow `pages.yml` (type → build → test → deploy) + `github-actions-fix`
+- [x] **P2 bezier standalone** — each with its case study page, error gallery and tests before the next one starts
+  - [x] `geometry` (minimal)
+  - [x] `coords` (§4.4)
+  - [x] `overlay` (§4.6)
+  - [x] `pathdata` (§4.2)
+  - [x] `bezier` (§5)
 - [ ] **P3 document on screen** — `sanitize` (§4.1, before anything is rendered from user input), `document` (§1 "Sync"), `viewport` (§4.9), `problems` (§4.14); `index.html` three-column layout with ace (`ace-editor-web-component` skill), CSP meta on every page
 - [ ] **P4 state and files** — `history` (§4.3), `urlstate`, `shortcuts` (§6), `actions` registry with one-way flag (§4.13), `fileio` (§4.11)
 - [ ] **P5 path editing in the editor** — `bezier` wired into `index.ts`, `selection`, `tree` (§4.10)

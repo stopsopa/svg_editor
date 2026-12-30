@@ -15,7 +15,7 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["*.ts"],
+  "include": ["*.ts", "queryparams/core/*.ts"],
   // gitignore.ts is source of the committed gitignore.js tool, it is not part of this project's code
   "exclude": ["node_modules", "__linked", "_site", "gitignore.ts"]
 }

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Path data</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-hj0A3uVb3uqMpAhhcIId4CINtqd3mwNMIkW1/rcaCIs='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./pathdata.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./pathdata.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+    <main class="page-main case-study">
+      <section>
+        <h2>The problem</h2>
+        <p>
+          SVG can write the same shape in many ways. A small tab with one rounded corner, the way a drawing program
+          may save it:
+        </p>
+        <pre class="case-code">d="M10 10 h80 v30 a10 10 0 0 1 -10 10 H10 z"</pre>
+        <p>
+          Start at 10,10 · go 80 right (<code>h</code>, relative) · go 30 down (<code>v</code>) · draw a round corner
+          (<code>a</code>, a true arc of radius 10) · go back to x=10 (<code>H</code>, absolute) · close
+          (<code>z</code>).
+        </p>
+        <p>
+          The easy way to build an editor is to convert every path into one simple form, only absolute
+          <code>M L C Z</code>, and to write that form back. After dragging one corner 5 units to the right the file
+          would then say:
+        </p>
+        <pre class="case-code">d="M10 10 L95 10 L90 40 C90 45.52 85.52 50 80 50 L10 50 Z"</pre>
+        <p>It is the same picture, but three things are lost:</p>
+        <ul>
+          <li><strong>Unrelated text changed.</strong> One point moved and the whole attribute is different.</li>
+          <li>
+            <strong>The arc is gone.</strong> A true circle corner became a curve which only approximates it. Its
+            radius can no longer be changed.
+          </li>
+          <li><strong>Meaning is gone.</strong> <code>h80</code> said "this line is horizontal".</li>
+        </ul>
+        <p>
+          <code>pathdata.lib.ts</code> remembers every segment as it was written. An edit is described as the wanted
+          geometry, and each segment is asked one question: <em>does your original text, read in the new situation,
+          still give that geometry?</em> If yes, its text is kept character for character. If not, only that segment
+          is rewritten, in its own command when the command can express the new position, otherwise in the nearest
+          one which can. The same drag gives:
+        </p>
+        <pre class="case-code">d="M10 10 h85 l-5 30 a10 10 0 0 1 -10 10 H10 z"</pre>
+      </section>
+
+      <section>
+        <h2>Playground</h2>
+        <p>
+          Drag the squares (end points) and the round handles (control points). Segments which were rewritten are
+          marked in the text. Hover a segment in the text to see which marks belong to it.
+        </p>
+        <form class="gcp-css" data-testid="pd-form">
+          <div class="input-wrapper">
+            <input type="text" id="pd-input" placeholder=" " data-testid="pd-input" aria-describedby="pd-error" spellcheck="false" />
+            <label for="pd-input">Path data (d attribute)</label>
+            <div class="error" id="pd-error" data-testid="pd-error"></div>
+          </div>
+        </form>
+        <div class="pd-canvas" data-testid="pd-canvas"></div>
+        <div class="pd-text">d="<span data-testid="pd-d"></span>"</div>
+
+        <h3>Demos: one per rule</h3>
+        <div class="gcp-css pd-demos" data-testid="pd-demos"></div>
+        <p class="pd-muted" data-testid="pd-note">Press a button: the path is loaded and a drag is replayed, picture and text change together.</p>
+
+        <h3>Rule log of the last edit</h3>
+        <ul class="pd-log" data-testid="pd-log"></ul>
+
+        <h3>Compared with rewriting everything</h3>
+        <table class="result-table pd-compare">
+          <tbody>
+            <tr>
+              <th>keep original commands</th>
+              <td><code data-testid="pd-keep"></code></td>
+              <td data-testid="pd-keep-count"></td>
+            </tr>
+            <tr>
+              <th>rewrite to M L C Z</th>
+              <td><code data-testid="pd-naive"></code></td>
+              <td data-testid="pd-naive-count"></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>The rules</h2>
+        <table class="result-table">
+          <thead>
+            <tr>
+              <th>rule</th>
+              <th>what it means</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>locality</td>
+              <td>a segment whose reading did not change is never touched, including the way its numbers are written</td>
+            </tr>
+            <tr>
+              <td>chain compensation</td>
+              <td>a relative segment is measured from the previous point. When that point moves, the segment is rewritten so that it still ends where it did</td>
+            </tr>
+            <tr>
+              <td>keep type</td>
+              <td><code>h</code> stays <code>h</code> after a horizontal move, a relative command stays relative</td>
+            </tr>
+            <tr>
+              <td>fallback upgrade</td>
+              <td>when a command cannot express the new position, that one segment becomes the nearest command which can: <code>H</code> / <code>V</code> → <code>L</code></td>
+            </tr>
+            <tr>
+              <td>S / T expansion</td>
+              <td>they borrow a handle from the segment before them. When that handle changes they are written out as full <code>C</code> / <code>Q</code>, so their shape stays</td>
+            </tr>
+            <tr>
+              <td>arcs</td>
+              <td>stay arcs, only the numbers of their end point change</td>
+            </tr>
+            <tr>
+              <td>Z</td>
+              <td>is never replaced, it always returns to the start of its subpath</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </body>
+</html>

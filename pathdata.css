@@ -1,0 +1,58 @@
+/* Styles of pathdata.html: canvas with the path, "d" text split into segments, rule log. */
+@import url("./coords.css");
+
+.pd-canvas {
+  position: relative;
+  width: 480px;
+  height: 280px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+  touch-action: none;
+
+  svg {
+    display: block;
+  }
+}
+
+.pd-text {
+  margin: 12px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+
+  .pd-segment {
+    border-bottom: 2px solid transparent;
+    cursor: default;
+  }
+
+  .pd-changed {
+    background: #fde293;
+  }
+
+  .pd-hovered {
+    border-bottom-color: var(--color-primary);
+  }
+}
+
+.pd-demos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pd-muted {
+  color: var(--color-muted);
+}
+
+.pd-log {
+  padding-left: 18px;
+
+  li {
+    margin-bottom: 4px;
+  }
+}
+
+.pd-compare code {
+  overflow-wrap: anywhere;
+}

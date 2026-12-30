@@ -19,3 +19,7 @@ Directory where to copy icon svg files in this project is `svg`
 - [restart, replay, refresh, reload](svg/humbleicons-restart.svg) `humbleicons:restart`
 - [trash](svg/gg-trash.svg) `gg:trash`
 - [upload](svg/charm-upload.svg) `charm:upload`
+
+# gcp-css
+
+- [gcp-css.css](gcp-css.css)

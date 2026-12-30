@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bezier</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-hj0A3uVb3uqMpAhhcIId4CINtqd3mwNMIkW1/rcaCIs='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./bezier.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./bezier.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+    <main class="page-main case-study">
+      <section>
+        <h2>Anchors, handles and node types</h2>
+        <p>
+          A curve passes through <strong>anchor points</strong>. Each anchor can have two <strong>handles</strong>:
+          the incoming one bends the curve arriving at the anchor, the outgoing one the curve leaving it. A side
+          without a handle is straight.
+        </p>
+        <p>
+          The <strong>node type</strong> is the rule linking the two handles of one anchor. It says what the other
+          handle does when you drag one of them:
+        </p>
+        <table class="result-table">
+          <thead>
+            <tr>
+              <th>mark</th>
+              <th>type</th>
+              <th>key</th>
+              <th>when you drag one handle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>◆</td>
+              <td>symmetric</td>
+              <td><code>1</code></td>
+              <td>the other one mirrors it: opposite direction, same length</td>
+            </tr>
+            <tr>
+              <td>●</td>
+              <td>smooth</td>
+              <td><code>2</code></td>
+              <td>the other one keeps the opposite direction and its own length</td>
+            </tr>
+            <tr>
+              <td>■</td>
+              <td>corner</td>
+              <td><code>3</code></td>
+              <td>the other one does not move. The only type possible when a handle is missing</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          SVG has no place to store the type, a curve is only coordinates. So the type is
+          <strong>estimated from the positions of the handles</strong> and can be <strong>switched</strong> at any
+          time. Switching moves the handles so that the picture agrees with the type: choosing symmetric makes the
+          lengths equal, choosing smooth puts both on one line.
+        </p>
+        <details class="bz-reference" data-testid="bz-reference">
+          <summary>Reference: gestures and the seven valid states</summary>
+          <table class="result-table">
+            <thead>
+              <tr>
+                <th>action</th>
+                <th>gesture</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>move anchor or handle</td><td>drag</td></tr>
+              <tr><td>add anchor</td><td>drag a segment, or double click it</td></tr>
+              <tr><td>delete anchor</td><td>select + <code>Delete</code> / <code>Backspace</code>, or <code>⌥</code>+click (also <code>⌃</code>+click on Windows / Linux)</td></tr>
+              <tr><td>sharp ⇄ curved</td><td>double click the anchor</td></tr>
+              <tr><td>move one handle alone (anchor becomes a corner)</td><td><code>⌥</code>+drag the handle</td></tr>
+              <tr><td>pull a missing handle out</td><td><code>⌥</code>+drag from the anchor</td></tr>
+              <tr><td>remove a handle</td><td>select the handle + <code>Delete</code></td></tr>
+              <tr><td>constrain to 45° steps</td><td>hold <code>⇧</code> while dragging</td></tr>
+              <tr><td>select / add to selection</td><td>click / <code>⇧</code>+click</td></tr>
+              <tr><td>nudge selected anchors</td><td>arrows, <code>⇧</code> = ×10</td></tr>
+            </tbody>
+          </table>
+          <p>
+            How many handles an anchor has is a fact about the shape. How they are linked is a rule. A rule needs two
+            handles, so there are seven valid states and no others:
+          </p>
+          <table class="result-table">
+            <thead>
+              <tr>
+                <th>handles present</th>
+                <th>allowed types</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>in + out</td><td>symmetric, smooth, corner</td></tr>
+              <tr><td>only in, or only out</td><td>corner</td></tr>
+              <tr><td>none</td><td>corner</td></tr>
+            </tbody>
+          </table>
+        </details>
+      </section>
+
+      <section>
+        <h2>Playground</h2>
+        <div class="gcp-css bz-row" data-testid="bz-samples"></div>
+        <form class="gcp-css" data-testid="bz-form">
+          <div class="input-wrapper">
+            <input type="text" id="bz-input" placeholder=" " data-testid="bz-input" aria-describedby="bz-error" spellcheck="false" />
+            <label for="bz-input">Path data (d attribute)</label>
+            <div class="error" id="bz-error" data-testid="bz-error"></div>
+          </div>
+        </form>
+        <div class="gcp-css bz-row">
+          <span>node type of the selection:</span>
+          <div class="button-group" data-testid="bz-types">
+            <button type="button" class="secondary" data-testid="bz-type-symmetric">◆ symmetric (1)</button>
+            <button type="button" class="secondary" data-testid="bz-type-smooth">● smooth (2)</button>
+            <button type="button" class="secondary" data-testid="bz-type-corner">■ corner (3)</button>
+          </div>
+          <button type="button" class="secondary gcp-error" data-testid="bz-delete">delete selected</button>
+          <span class="bz-muted">selected: <span data-testid="bz-selected">none</span> · type: <span data-testid="bz-type">-</span> · anchors: <span data-testid="bz-count">0</span></span>
+        </div>
+        <div class="bz-canvas" data-testid="bz-canvas" tabindex="0"></div>
+        <div class="bz-text">d="<span data-testid="bz-d"></span>"</div>
+        <h3>Rule log of the last edit</h3>
+        <ul class="bz-log" data-testid="bz-log"></ul>
+      </section>
+    </main>
+  </body>
+</html>

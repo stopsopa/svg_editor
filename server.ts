@@ -15,7 +15,7 @@
  * Usage (normally started by dev.sh which also restarts it when it dies):
  *
  *   node server.ts
- *     serves on http://localhost:4455
+ *     serves on http://localhost:4435
  *
  *   PORT=8080 HOST=0.0.0.0 node server.ts
  *     serves on port 8080 on all interfaces
@@ -28,9 +28,11 @@ import http from "node:http";
 import fs from "node:fs/promises";
 import path from "node:path";
 
-const root = import.meta.dirname;
+// ROOT env var: directory to serve, relative to the current directory or absolute.
+// Used in the pipeline to run e2e tests against assembled _site/ (ROOT=_site node server.ts)
+const root = process.env.ROOT ? path.resolve(process.env.ROOT) : import.meta.dirname;
 
-const port = Number(process.env.PORT || 4455);
+const port = Number(process.env.PORT || 4435);
 
 const host = process.env.HOST || "localhost";
 

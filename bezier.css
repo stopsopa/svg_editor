@@ -1,0 +1,55 @@
+/* Styles of bezier.html: canvas with the editable path, toolbar of node types, text of the path. */
+@import url("./coords.css");
+
+.bz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.bz-muted {
+  color: var(--color-muted);
+}
+
+.bz-canvas {
+  position: relative;
+  width: 640px;
+  height: 360px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+  touch-action: none;
+  /* visible on purpose: a mark dragged out of the box has to stay visible and grabbable */
+  overflow: visible;
+
+  &:focus {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 1px;
+  }
+}
+
+.bz-text {
+  margin: 12px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.bz-log {
+  padding-left: 18px;
+
+  li {
+    margin-bottom: 4px;
+  }
+}
+
+.bz-reference {
+  margin-top: 12px;
+
+  summary {
+    cursor: pointer;
+    color: var(--color-primary);
+    margin-bottom: 8px;
+  }
+}

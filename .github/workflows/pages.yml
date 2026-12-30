@@ -1,0 +1,104 @@
+# Builds, tests and publishes the svg editor to GitHub Pages.
+#
+# Order (PLAN.md section 2, "GitHub Actions"): type -> build -> assemble _site -> test -> deploy.
+# Any failed step stops the pipeline: nothing is published unless typecheck, build and all tests pass.
+#
+#   - generated *.js are not in git, so nothing can be tested or published before the build
+#   - _site/ is the exact set of files to publish, decided by .deployignore (see site.sh)
+#   - e2e tests run against _site/ (playwright.config.ts serves it when CI is set),
+#     so they exercise exactly what will be published
+#   - node version comes from .nvmrc and pnpm version from .tool-versions: the same as locally, never typed here
+#   - prettier is not part of the pipeline on purpose: formatting is done locally (xx style:fix)
+#
+# Requires in repository settings: Pages -> Build and deployment -> Source: "GitHub Actions"
+name: pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: type, build, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: install pnpm in version from .tool-versions
+        run: |
+          PNPM_VERSION="$(grep '^pnpm ' .tool-versions | cut -d' ' -f2)"
+          if [[ "${PNPM_VERSION}" == "" ]]; then
+            echo "pages.yml error: pnpm version not found in .tool-versions"
+            exit 1
+          fi
+          npm install -g "pnpm@${PNPM_VERSION}"
+          pnpm --version
+
+      - name: install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: type
+        run: ./node_modules/.bin/tsc -p tsconfig.json
+
+      - name: build
+        run: ./node_modules/.bin/tsc -p tsconfig.build.json
+
+      - name: assemble _site
+        run: /bin/bash site.sh
+
+      - name: unit tests
+        run: node --test "*.test.ts"
+
+      - name: install browser for e2e
+        run: ./node_modules/.bin/playwright install --with-deps chromium
+
+      - name: e2e against _site
+        run: ./node_modules/.bin/playwright test
+
+      - name: upload playwright report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
+      - uses: actions/configure-pages@v6
+        if: ${{ github.event_name != 'pull_request' }}
+
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ github.event_name != 'pull_request' }}
+        with:
+          path: _site
+
+  deploy:
+    name: deploy to github pages
+    if: ${{ github.event_name != 'pull_request' }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

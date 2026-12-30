@@ -1,0 +1,76 @@
+{
+  "document": {
+    "newSize": { "width": 24, "height": 24 },
+    "sizePresets": [16, 24, 32, 48, 512],
+    "fitPadding": 0,
+    "currentColorPreview": "#1f1f1f"
+  },
+  "stroke": {
+    "widths": [0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 16],
+    "defaultWidth": 1,
+    "widthStep": 0.5,
+    "dashPresets": ["", "4 2", "1 3", "8 4 2 4"],
+    "defaultLinecap": "round",
+    "defaultLinejoin": "round"
+  },
+  "color": {
+    "palette": ["#000000", "#ffffff", "currentColor", "none"],
+    "defaultFill": "none",
+    "defaultStroke": "currentColor"
+  },
+  "precision": { "max": 3, "stepsPerPx": 10 },
+  "nudge": { "small": 1, "big": 10 },
+  "pointer": { "clickTolerancePx": 3, "doubleClickMs": 300 },
+  "overlay": {
+    "anchorSizePx": 8,
+    "handleSizePx": 6,
+    "hitTolerancePx": 6,
+    "colors": {
+      "anchor": "#1a73e8",
+      "handle": "#1a73e8",
+      "selection": "#1a73e8",
+      "guide": "#e8710a",
+      "canvasBorder": "#9aa0a6"
+    }
+  },
+  "nodeType": { "angleToleranceDeg": 1, "lengthTolerancePct": 1 },
+  "snap": { "grid": 0, "angleDeg": 45, "distancePx": 6 },
+  "viewport": {
+    "zoomMin": 0.1,
+    "zoomMax": 64,
+    "zoomStep": 1.2,
+    "fitPaddingPx": 24,
+    "minWindowWidthPx": 1024,
+    "gridVisible": false,
+    "frameBorderVisible": true,
+    "showOutsideFrame": false,
+    "background": "checker"
+  },
+  "pathops": { "flattenTolerance": 0.25, "simplifyTolerance": 0.5 },
+  "filter": {
+    "shadow": { "dx": 0.5, "dy": 0.5, "blur": 0.5, "color": "#000000", "opacity": 0.4 },
+    "glow": { "blur": 1, "color": "#000000", "opacity": 0.6 },
+    "blur": { "amount": 0.5 },
+    "max": { "offset": 8, "blur": 8 }
+  },
+  "text": {
+    "fonts": ["Inter", "Arial", "Helvetica", "Georgia", "Times New Roman", "Courier New", "sans-serif", "serif", "monospace"],
+    "defaultFont": "sans-serif",
+    "sizes": [4, 6, 8, 10, 12, 16, 24],
+    "defaultSize": 6,
+    "lineHeight": 1.2
+  },
+  "tree": { "order": "topFirst" },
+  "actions": { "confirmOneWay": false },
+  "fileio": { "maxFileBytes": 1000000, "defaultFileName": "icon.svg" },
+  "history": { "limit": 200, "typingPauseMs": 600 },
+  "url": { "param": "svg", "debounceMs": 300, "warnLength": 6000 },
+  "editor": { "parseDebounceMs": 300, "theme": "chrome", "fontSize": 13, "wrap": true },
+  "shortcuts": {
+    "undo": ["Mod+Z"],
+    "redo": ["Mod+Shift+Z", "Mod+Y"],
+    "nodeSymmetric": ["1"],
+    "nodeSmooth": ["2"],
+    "nodeCorner": ["3"]
+  }
+}
