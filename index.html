@@ -12,20 +12,102 @@
     <link rel="preconnect" href="https://rsms.me/" />
     <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
     <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./vanilla-tabs.css" />
     <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./index.css" />
     <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
     <!-- prettier-ignore -->
     <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js"}}</script>
     <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <!-- source editor: <ace-editor> web component, ace itself comes from node_modules (no CDN) -->
+    <script type="module" src="./ace-web-component.js" data-main-ace="./node_modules/ace-builds/src-min-noconflict/ace.js"></script>
     <script type="module" src="./index.js"></script>
   </head>
-  <body class="iter">
+  <body class="iter editor-page">
     <header class="page-header" data-testid="page-header"></header>
-    <main class="page-main" data-testid="editor">
-      <p data-testid="editor-placeholder">
-        The editor is assembled here from the libs proven on their case study pages (PLAN.md section 9).
-        Nothing is wired in yet - see the dashboard.
-      </p>
+    <div class="editor-narrow" data-testid="editor-narrow" hidden>
+      The editor needs a wider window. It is made for a desktop browser with a mouse or trackpad and a keyboard.
+    </div>
+    <main class="editor" data-testid="editor">
+      <div class="editor-toolbar gcp-css gcp-small" data-testid="editor-toolbar">
+        <span class="editor-toolbar-label">view</span>
+        <div class="button-group">
+          <button type="button" class="secondary" data-testid="zoom-out" aria-label="zoom out">−</button>
+          <button type="button" class="secondary" data-testid="zoom-in" aria-label="zoom in">+</button>
+          <button type="button" class="secondary" data-testid="zoom-fit">fit</button>
+        </div>
+        <span data-testid="zoom-value">100%</span>
+        <span class="editor-toolbar-spacer"></span>
+        <span class="editor-toolbar-label">frame</span>
+        <span data-testid="frame-label">-</span>
+      </div>
+      <div class="editor-columns">
+        <section class="editor-left">
+          <div class="editor-pane editor-pane-source" data-testid="pane-source">
+            <h2>Source</h2>
+            <div class="editor-pane-body">
+              <ace-editor id="source" lang="svg" data-testid="source"></ace-editor>
+            </div>
+          </div>
+          <div class="editor-pane editor-pane-layers" data-testid="pane-layers">
+            <h2>Layers</h2>
+            <div class="editor-pane-body">
+              <p class="editor-muted">The element tree arrives with the <code>tree</code> module (PLAN.md, P5).</p>
+            </div>
+          </div>
+        </section>
+        <section class="editor-canvas" data-testid="canvas" data-background="checker" tabindex="0"></section>
+        <section class="editor-side">
+          <div data-vanilla-tabs data-testid="side-tabs">
+            <div data-buttons>
+              <span data-testid="tab-properties">Properties</span>
+              <span data-testid="tab-shortcuts">Shortcuts</span>
+              <span data-testid="tab-problems">Problems</span>
+            </div>
+            <div data-tabs>
+              <div data-testid="panel-properties">
+                <form class="gcp-css editor-group editor-group-document" data-testid="group-document">
+                  <h3>Document: saved in the SVG</h3>
+                  <p>changes the file, the text and the link</p>
+                  <div class="input-wrapper">
+                    <input type="text" id="doc-viewbox" placeholder=" " data-testid="doc-viewbox" />
+                    <label for="doc-viewbox">viewBox</label>
+                  </div>
+                  <div class="editor-pair">
+                    <div class="input-wrapper">
+                      <input type="text" id="doc-width" placeholder=" " data-testid="doc-width" />
+                      <label for="doc-width">width</label>
+                    </div>
+                    <div class="input-wrapper">
+                      <input type="text" id="doc-height" placeholder=" " data-testid="doc-height" />
+                      <label for="doc-height">height</label>
+                    </div>
+                  </div>
+                </form>
+                <form class="gcp-css editor-group editor-group-view" data-testid="group-view">
+                  <h3>View: editor only, NOT part of the SVG</h3>
+                  <p>never saved to the file</p>
+                  <p>
+                    <label><input type="checkbox" data-testid="view-outside" /> show content outside of the frame</label>
+                  </p>
+                  <div class="input-wrapper">
+                    <select id="view-background" data-testid="view-background">
+                      <option value="checker">checker</option>
+                      <option value="white">white</option>
+                      <option value="dark">dark</option>
+                    </select>
+                    <label for="view-background">background</label>
+                  </div>
+                </form>
+              </div>
+              <div data-testid="panel-shortcuts">
+                <p class="editor-muted">The list of shortcuts arrives with the <code>shortcuts</code> module (PLAN.md, P4).</p>
+              </div>
+              <div data-testid="panel-problems"></div>
+            </div>
+          </div>
+        </section>
+      </div>
     </main>
   </body>
 </html>

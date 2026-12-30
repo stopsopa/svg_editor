@@ -1786,7 +1786,7 @@ Every case study's e2e starts from the same smoke checks: page loads · no conso
 
 ### State of the work (2026-12-30)
 
-P1 and P2 are built and green: 153 unit tests (`node --test`) and 94 browser tests (Playwright, also run against the assembled `_site/`). Server port is 4435.
+P1, P2 and P3 are built and green: 187 unit tests (`node --test`) and 160 browser tests (Playwright, also run against the assembled `_site/`). Server port is 4435.
 
 Deviations from this plan made while building, to be confirmed or corrected:
 
@@ -1838,7 +1838,12 @@ Not "all foundations first, features later". Each phase is a **slice that ends i
   - [x] `overlay` (§4.6)
   - [x] `pathdata` (§4.2)
   - [x] `bezier` (§5)
-- [ ] **P3 document on screen** — `sanitize` (§4.1, before anything is rendered from user input), `document` (§1 "Sync"), `viewport` (§4.9), `problems` (§4.14); `index.html` three-column layout with ace (`ace-editor-web-component` skill), CSP meta on every page
+- [x] **P3 document on screen**
+  - [x] `sanitize` (§4.1) — 11 attack fixtures blocked, 9 harmless kinds kept. One setting to know about: DOMPurify `SANITIZE_DOM` is **off**. It removes ids which are also names of document properties (`blur`, `all`, `target`…) and so breaks references like `filter="url(#blur)"`. Safe here because the artwork lives in a shadow root, where ids are not exposed on `window` / `document`. Fixtures are in `sanitize.fixtures.ts`, not in `fixtures/attacks/*.svg`
+  - [x] `document` (§1 "Sync")
+  - [x] `viewport` (§4.9) — built as three nested svg: host (zoom / pan), an editor-owned frame element carrying the frame box, the user root inside it. Browsers ignore css width / height on a nested svg, so the plan of sizing the root from a style sheet does not work. Frame order is: absolute `width` + `height` first (the box a browser allocates), then `viewBox`, then content. Grid, snapping and remembering view settings in `localStorage` are not built yet
+  - [x] `problems` (§4.14)
+  - [x] `index.html` three-column layout with ace (`ace-editor-web-component` skill): source pane, canvas with document + viewport + frame border, side panel tabs (`vanilla-tabs` skill) with Properties (Document / View groups), Shortcuts (placeholder) and Problems. Ace is loaded from `node_modules/ace-builds` through the `<ace-editor>` web component (`ace-web-component.js`, committed as downloaded); its worker is off, so the CSP needs no change. Layers pane is a placeholder until `tree` (P5). Splitters between panes are not built yet
 - [ ] **P4 state and files** — `history` (§4.3), `urlstate`, `shortcuts` (§6), `actions` registry with one-way flag (§4.13), `fileio` (§4.11)
 - [ ] **P5 path editing in the editor** — `bezier` wired into `index.ts`, `selection`, `tree` (§4.10)
 - [ ] **P6 create and arrange** — `pen` (§4.12), `shapes`, `transform`, `opaque` (§4.16), `clipboard`

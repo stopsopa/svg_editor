@@ -42,6 +42,11 @@
   box-sizing: border-box;
 }
 
+/* the hidden attribute always wins, also over display set by a class */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   color: var(--color-text);
@@ -156,5 +161,87 @@ code {
 
   th {
     background: var(--color-bg-soft);
+  }
+}
+
+/* Problems (problems.lib.ts): icon of a severity drawn from svg/bxs-error.svg, the list and the tab label */
+.problems-icon {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  vertical-align: -3px;
+  margin-left: 6px;
+  background-color: var(--color-muted);
+  mask: url("./svg/bxs-error.svg") center / contain no-repeat;
+
+  &[data-severity="error"] {
+    background-color: var(--color-error);
+  }
+
+  &[data-severity="warning"] {
+    background-color: var(--color-warning);
+  }
+}
+
+.problems-count {
+  margin-left: 3px;
+  font-size: 12px;
+  font-weight: 600;
+
+  &[data-severity="error"] {
+    color: var(--color-error);
+  }
+
+  &[data-severity="warning"] {
+    color: var(--color-warning);
+  }
+}
+
+.problems-empty {
+  color: var(--color-muted);
+}
+
+.problems-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  .problems-entry {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--color-border);
+
+    .problems-icon {
+      margin-left: 0;
+      flex: none;
+      align-self: center;
+    }
+
+    .problems-message {
+      flex: 1;
+      overflow-wrap: anywhere;
+    }
+
+    .problems-source {
+      color: var(--color-muted);
+      font-size: 12px;
+    }
+  }
+
+  .problems-jump {
+    border: 1px solid var(--color-border);
+    border-radius: 3px;
+    background: var(--color-bg);
+    color: var(--color-primary);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 0 6px;
+
+    &:hover {
+      border-color: var(--color-primary);
+    }
   }
 }

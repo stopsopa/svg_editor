@@ -1,0 +1,39 @@
+/* Styles of problems.html: source text next to a mock of the side panel tabs with the Problems tab. */
+@import url("./coords.css");
+
+.pr-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+
+  textarea {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+  }
+}
+
+.pr-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pr-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--color-border);
+
+  .pr-tab {
+    padding: 6px 12px;
+    color: var(--color-muted);
+  }
+
+  .pr-tab-active {
+    color: var(--color-text);
+    border-bottom: 2px solid var(--color-primary);
+  }
+}
+
+.pr-panel {
+  padding: 8px 0;
+  min-height: 120px;
+}

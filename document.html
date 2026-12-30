@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Document</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-hj0A3uVb3uqMpAhhcIId4CINtqd3mwNMIkW1/rcaCIs='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./document.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./document.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+    <main class="page-main case-study">
+      <section>
+        <h2>The live tree is the truth, the text is its picture</h2>
+        <p>
+          The drawing exists twice on screen: as text in the source editor and as a tree of elements on the canvas.
+          One of them has to be the real one. Here it is the <strong>live tree</strong>: tools change its attributes
+          directly, and the text is written out from it.
+        </p>
+        <p>
+          The other direction, editing the text, is rarer and more delicate. Throwing the tree away and building a
+          new one from the text would make every element a new object: selection lost, handles lost, anything
+          holding an element now holds a dead one. Instead the cleaned text is <strong>morphed</strong> into the
+          tree: only what differs is touched, everything else stays the very same element.
+        </p>
+        <pre class="case-code">text ─▶ sanitize ─▶ clean tree ─morph─▶ LIVE TREE ◀─ tools
+  ▲                                        │
+  └──────────── serialise ─────────────────┘</pre>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>
+          Edit the text on the left: the counters show how many elements the edit created, removed and kept. The
+          element marked below is remembered once; watch whether it is still the same element after your edit. The
+          buttons on the right change the tree the way a tool does.
+        </p>
+        <div class="doc-columns">
+          <form class="gcp-css doc-column" data-testid="doc-form">
+            <div class="input-wrapper">
+              <textarea id="doc-input" placeholder=" " rows="14" data-testid="doc-input" spellcheck="false" aria-describedby="doc-error"></textarea>
+              <label for="doc-input">SVG source</label>
+              <div class="error" id="doc-error" data-testid="doc-error"></div>
+            </div>
+          </form>
+          <div class="doc-column">
+            <div class="doc-canvas" data-testid="doc-canvas"></div>
+            <div class="gcp-css doc-row">
+              <button type="button" class="secondary gcp-small" data-testid="doc-tool-move">tool: move the circle right</button>
+              <button type="button" class="secondary gcp-small" data-testid="doc-tool-color">tool: recolour the path</button>
+              <button type="button" class="secondary gcp-small" data-testid="doc-remember">remember the circle</button>
+            </div>
+            <table class="result-table">
+              <tbody>
+                <tr><th>last change came from</th><td data-testid="doc-origin">-</td></tr>
+                <tr><th>elements created</th><td data-testid="doc-created">0</td></tr>
+                <tr><th>elements removed</th><td data-testid="doc-removed-nodes">0</td></tr>
+                <tr><th>elements kept</th><td data-testid="doc-kept">0</td></tr>
+                <tr><th>remembered element</th><td data-testid="doc-identity">-</td></tr>
+                <tr><th>removed by the sanitiser</th><td data-testid="doc-sanitised">nothing</td></tr>
+                <tr><th>changes heard by listeners</th><td data-testid="doc-events">0</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -38,7 +38,7 @@ describe("site.test.ts: list of deployed files", () => {
   it("third party files are deployed and exist", () => {
     const thirdparty = JSON.parse(fs.readFileSync(path.join(root, "thirdparty.json"), "utf8"));
 
-    for (const file of [...Object.values(thirdparty.importmap), ...thirdparty.scripts] as string[]) {
+    for (const file of [...Object.values(thirdparty.importmap), ...thirdparty.scripts, ...(thirdparty.files || [])] as string[]) {
       const relative = file.replace(/^\.\//, "");
 
       assert.ok(files.includes(relative), `${relative} should be deployed`);

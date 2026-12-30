@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Problems</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-hj0A3uVb3uqMpAhhcIId4CINtqd3mwNMIkW1/rcaCIs='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./problems.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./problems.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+    <main class="page-main case-study">
+      <section>
+        <h2>One list of everything wrong with the document</h2>
+        <p>
+          Broken xml, things the sanitiser removed, a link grown too long: each is reported by a different part of
+          the editor. They all end in one list, shown in the <strong>Problems</strong> tab. The list is live: an entry
+          is there while the problem is there and disappears the moment it is fixed.
+        </p>
+        <p>
+          The tab tells its state without being opened: nothing when all is well, an amber icon with a count for
+          warnings, a red icon with a count as soon as there is an error. An entry with a position can be clicked:
+          the cursor jumps to that place in the source.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>Break the text below (delete a quote or a <code>&gt;</code>), or add something hostile like <code>&lt;script&gt;</code>.</p>
+        <div class="pr-columns">
+          <form class="gcp-css" data-testid="pr-form">
+            <div class="input-wrapper">
+              <textarea id="pr-input" placeholder=" " rows="12" data-testid="pr-input" spellcheck="false"></textarea>
+              <label for="pr-input">SVG source</label>
+            </div>
+            <div class="pr-row">
+              <button type="button" class="secondary gcp-small" data-testid="pr-break">break the xml</button>
+              <button type="button" class="secondary gcp-small" data-testid="pr-hostile">add hostile content</button>
+              <button type="button" class="secondary gcp-small" data-testid="pr-long">pretend the link is too long</button>
+              <button type="button" class="secondary gcp-small" data-testid="pr-reset">reset</button>
+            </div>
+          </form>
+          <div>
+            <div class="pr-tabs">
+              <span class="pr-tab">Properties</span>
+              <span class="pr-tab">Shortcuts</span>
+              <span class="pr-tab pr-tab-active" data-testid="pr-tab"></span>
+            </div>
+            <div class="pr-panel" data-testid="pr-panel"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+/* Styles of sanitize.html: presets, input next to the cleaned result. */
+@import url("./coords.css");
+
+.sz-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0 12px;
+}
+
+.sz-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+
+  h3 {
+    font-size: 14px;
+    margin: 12px 0 6px;
+  }
+
+  textarea {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+  }
+}
+
+.sz-render {
+  width: 320px;
+  height: 192px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+}
+
+.sz-removed {
+  padding-left: 18px;
+  margin: 0;
+
+  li[data-kind="element"] {
+    color: var(--color-error);
+  }
+}
+
+.sz-clean {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  max-height: 220px;
+}

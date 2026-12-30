@@ -16,3 +16,7 @@ vite.config.*
 /test-results/
 /__linked/
 /fixtures/
+/vanilla-tabs.css
+/vanilla-tabs.ts
+/gcp-css.css
+/queryparams/

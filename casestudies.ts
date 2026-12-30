@@ -127,7 +127,7 @@ export const caseStudies: CaseStudy[] = [
     phase: 3,
     description: "Security gate: every SVG entering the page is cleaned with DOMPurify before it touches the live DOM.",
     kind: "case study",
-    status: "todo",
+    status: "done",
     errors: [],
   },
   {
@@ -138,7 +138,7 @@ export const caseStudies: CaseStudy[] = [
     description:
       "Owns the live tree: text is sanitised and morphed into it, tree is serialised back to text, with echo guard.",
     kind: "case study",
-    status: "todo",
+    status: "done",
     errors: [],
   },
   {
@@ -148,7 +148,7 @@ export const caseStudies: CaseStudy[] = [
     phase: 3,
     description: "Where the drawing area is (part of the SVG) versus zoom, pan, grid and background (editor only).",
     kind: "case study",
-    status: "todo",
+    status: "done",
     errors: [
       { id: "V1", title: "viewBox only" },
       { id: "V2", title: "width / height only" },
@@ -167,7 +167,7 @@ export const caseStudies: CaseStudy[] = [
     phase: 3,
     description: "Live list of errors and warnings of the current document, with error icon in the tab label.",
     kind: "case study",
-    status: "todo",
+    status: "done",
     errors: [],
   },
   {

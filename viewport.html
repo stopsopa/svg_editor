@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Document frame and view</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-hj0A3uVb3uqMpAhhcIId4CINtqd3mwNMIkW1/rcaCIs='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./viewport.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./viewport.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+    <main class="page-main case-study">
+      <section>
+        <h2>Two things are called "canvas"</h2>
+        <table class="result-table">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Document frame</th>
+              <th>View</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th>what it is</th>
+              <td>the drawing area the svg itself declares</td>
+              <td>how the editor shows that drawing right now</td>
+            </tr>
+            <tr>
+              <th>made of</th>
+              <td><code>viewBox</code>, <code>width</code>, <code>height</code> on the root</td>
+              <td>zoom, pan, background, showing what lies outside of the frame</td>
+            </tr>
+            <tr>
+              <th>part of the svg</th>
+              <td><strong>yes</strong>: changes the file, the text, the link</td>
+              <td><strong>no</strong>: never written to the file</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          Real files declare their frame in different ways, so the editor decides in a fixed order and always says
+          which rule it used: absolute <code>width</code> and <code>height</code> first (the box a browser gives the
+          image), then the <code>viewBox</code>, and when neither is there the box of what is drawn, shown as an
+          estimate with a dashed border.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>
+          Load a document, zoom with <code>⌃</code> / <code>⌘</code> + wheel (or pinch), pan with the wheel. Then
+          change something in each of the two groups and watch the source text: only the Document group changes it.
+        </p>
+        <div class="gcp-css vp-row" data-testid="vp-fixtures"></div>
+        <div class="vp-columns">
+          <div>
+            <div class="vp-canvas" data-testid="vp-canvas" data-background="checker"></div>
+            <p class="vp-label">frame: <span data-testid="vp-label">-</span></p>
+          </div>
+          <div class="vp-panel">
+            <form class="gcp-css vp-group vp-group-document" data-testid="vp-document">
+              <h3>Document: saved in the SVG</h3>
+              <p>changes the file, the text and the link</p>
+              <div class="input-wrapper">
+                <input type="text" id="vp-viewbox" placeholder=" " data-testid="vp-viewbox" />
+                <label for="vp-viewbox">viewBox</label>
+              </div>
+              <div class="vp-pair">
+                <div class="input-wrapper">
+                  <input type="text" id="vp-width" placeholder=" " data-testid="vp-width" />
+                  <label for="vp-width">width</label>
+                </div>
+                <div class="input-wrapper">
+                  <input type="text" id="vp-height" placeholder=" " data-testid="vp-height" />
+                  <label for="vp-height">height</label>
+                </div>
+              </div>
+              <button type="button" class="secondary gcp-small" data-testid="vp-fit-frame">fit frame to content</button>
+            </form>
+            <form class="gcp-css vp-group vp-group-view" data-testid="vp-view">
+              <h3>View: editor only, NOT part of the SVG</h3>
+              <p>never saved to the file</p>
+              <div class="vp-row">
+                <div class="button-group gcp-small">
+                  <button type="button" class="secondary" data-testid="vp-zoom-out">−</button>
+                  <button type="button" class="secondary" data-testid="vp-zoom-in">+</button>
+                  <button type="button" class="secondary" data-testid="vp-fit">fit</button>
+                </div>
+                <span data-testid="vp-zoom">100%</span>
+              </div>
+              <p>
+                <label><input type="checkbox" data-testid="vp-outside" /> show content outside of the frame</label>
+              </p>
+              <div class="input-wrapper">
+                <select id="vp-background" data-testid="vp-background">
+                  <option value="checker">checker</option>
+                  <option value="white">white</option>
+                  <option value="dark">dark</option>
+                </select>
+                <label for="vp-background">background</label>
+              </div>
+            </form>
+            <p>document changes heard: <span data-testid="vp-changes">0</span></p>
+          </div>
+        </div>
+        <h3>Source text</h3>
+        <pre class="case-code vp-source" data-testid="vp-source"></pre>
+      </section>
+    </main>
+  </body>
+</html>

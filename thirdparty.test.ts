@@ -19,7 +19,8 @@ import crypto from "node:crypto";
 
 const root = import.meta.dirname;
 
-type ThirdParty = { importmap: Record<string, string>; scripts: string[] };
+// files: loaded on demand by some pages (ace and its modes / themes), only deployed and checked for existence
+type ThirdParty = { importmap: Record<string, string>; scripts: string[]; files?: string[] };
 
 const thirdparty: ThirdParty = JSON.parse(fs.readFileSync(path.join(root, "thirdparty.json"), "utf8"));
 
@@ -27,7 +28,7 @@ const pages = fs.readdirSync(root).filter((file) => file.endsWith(".html"));
 
 describe("thirdparty.test.ts", () => {
   it("listed files exist", () => {
-    for (const file of [...Object.values(thirdparty.importmap), ...thirdparty.scripts]) {
+    for (const file of [...Object.values(thirdparty.importmap), ...thirdparty.scripts, ...(thirdparty.files || [])]) {
       assert.ok(fs.existsSync(path.join(root, file)), `missing ${file}, run: pnpm install`);
     }
   });

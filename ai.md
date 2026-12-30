@@ -23,3 +23,9 @@ Directory where to copy icon svg files in this project is `svg`
 # gcp-css
 
 - [gcp-css.css](gcp-css.css)
+
+# other files copied from skills
+
+- [ace-web-component.js](ace-web-component.js) - `ace-editor-web-component` skill, ace itself comes from node_modules/ace-builds (see thirdparty.json)
+- [vanilla-tabs.css](vanilla-tabs.css), [vanilla-tabs.ts](vanilla-tabs.ts) - `vanilla-tabs` skill
+- [queryparams/core](queryparams/core) - `queryparams-vanilla` skill

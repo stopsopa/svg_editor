@@ -92,7 +92,7 @@ FILES="$(
 THIRDPARTY="$(NODE_OPTIONS= node -e '
 const fs = require("fs");
 const data = JSON.parse(fs.readFileSync("thirdparty.json", "utf8"));
-const list = [...Object.values(data.importmap), ...data.scripts];
+const list = [...Object.values(data.importmap), ...data.scripts, ...(data.files || [])];
 console.log(list.map((file) => file.replace(/^\.\//, "")).join("\n"));
 ')"
 

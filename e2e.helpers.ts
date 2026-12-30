@@ -36,8 +36,11 @@ export function watchProblems(page: Page, allowConsole: RegExp[] = []): Problems
 
   page.on("requestfailed", (request) => {
     // only our own server counts: fonts from the outside world may be unreachable (offline work)
-    if (new URL(request.url()).hostname === "localhost") {
-      problems.requests.push(`${request.url()} ${request.failure()?.errorText}`);
+    // a request cut off because the page navigated away while it was loading is not a failure of the page
+    const reason = request.failure()?.errorText || "";
+
+    if (new URL(request.url()).hostname === "localhost" && !reason.includes("ERR_ABORTED")) {
+      problems.requests.push(`${request.url()} ${reason}`);
     }
   });
 

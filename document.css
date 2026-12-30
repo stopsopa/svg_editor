@@ -1,0 +1,27 @@
+/* Styles of document.html: source text next to the live tree and counters of what a text edit touched. */
+@import url("./coords.css");
+
+.doc-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+
+  textarea {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+  }
+}
+
+.doc-canvas {
+  width: 360px;
+  height: 200px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+}
+
+.doc-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}

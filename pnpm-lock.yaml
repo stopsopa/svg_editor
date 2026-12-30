@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      ace-builds:
+        specifier: ^1.45.2
+        version: 1.45.2
       dompurify:
         specifier: ^3.5.2
         version: 3.5.2
@@ -170,6 +173,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  ace-builds@1.45.2:
+    resolution: {integrity: sha512-a0IADaETGBnBW5CIkniUJn7F+NyTuHWKqlv1A8FXaMmFflJsMGnU3TzkiyslInqIZ3odfcVKOdXBGIKBefzFDA==}
+
   dompurify@3.5.2:
     resolution: {integrity: sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg==}
 
@@ -278,6 +284,8 @@ snapshots:
 
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
+
+  ace-builds@1.45.2: {}
 
   dompurify@3.5.2:
     optionalDependencies:

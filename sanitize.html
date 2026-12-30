@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sanitize</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-hj0A3uVb3uqMpAhhcIId4CINtqd3mwNMIkW1/rcaCIs='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./sanitize.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./sanitize.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+    <main class="page-main case-study">
+      <section>
+        <h2>Why every SVG is cleaned first</h2>
+        <p>
+          The editor keeps the drawing in the link, so that the link is always a backup. That also means a link
+          somebody sends you decides what your browser is asked to draw. An SVG is not only shapes: it can carry
+          <code>&lt;script&gt;</code>, handlers like <code>onclick</code>, pieces of html inside
+          <code>&lt;foreignObject&gt;</code>, <code>javascript:</code> links and references to other files. Put on
+          the page as it is, such a file runs with your rights on this site.
+        </p>
+        <p>So there is exactly one way a drawing gets to the canvas:</p>
+        <pre class="case-code">text ──▶ parsed into a detached document (nothing can run there, xml errors are caught)
+     ──▶ cleaned in place by DOMPurify + rules for links and animations
+     ──▶ only the clean tree is imported into the page</pre>
+        <p>
+          What is kept: everything which only draws, also text, embedded pictures, symbols reused inside the same
+          file, filters, animations, style sheets. What is removed: whatever can run code or reach outside of the
+          document. Whatever was removed is listed, nothing disappears silently.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>Pick a hostile document or a harmless one, or type your own.</p>
+        <div class="sz-presets">
+          <strong>attacks</strong>
+          <div class="gcp-css sz-row" data-testid="sz-attacks"></div>
+          <strong>harmless</strong>
+          <div class="gcp-css sz-row" data-testid="sz-harmless"></div>
+        </div>
+        <div class="sz-columns">
+          <form class="gcp-css sz-column" data-testid="sz-form">
+            <div class="input-wrapper">
+              <textarea id="sz-input" placeholder=" " rows="14" data-testid="sz-input" spellcheck="false" aria-describedby="sz-error"></textarea>
+              <label for="sz-input">SVG as it arrives</label>
+              <div class="error" id="sz-error" data-testid="sz-error"></div>
+            </div>
+          </form>
+          <div class="sz-column">
+            <h3>Drawn (clean tree only)</h3>
+            <div class="sz-render" data-testid="sz-render"></div>
+            <h3>Removed: <span data-testid="sz-count">0</span></h3>
+            <ul class="sz-removed" data-testid="sz-removed"></ul>
+            <h3>Clean document</h3>
+            <pre class="case-code sz-clean" data-testid="sz-clean"></pre>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

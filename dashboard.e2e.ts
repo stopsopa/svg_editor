@@ -121,6 +121,6 @@ test.describe("dashboard.e2e.ts", () => {
 
     await expect(page.locator("body")).toHaveAttribute("data-ready", "true");
 
-    await expect(page.getByTestId("editor-placeholder")).toBeVisible();
+    await expect(page.getByTestId("canvas")).toBeVisible();
   });
 });
