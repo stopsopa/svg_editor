@@ -35,12 +35,14 @@
     &.part-of-file {
       border-color: #1a73e8;
       background: #e8f0fe;
+      --gcp-css-bg: #e8f0fe;
     }
 
     &.only-view {
       border-color: #bdc1c6;
       border-style: dashed;
       background: #f8f9fa;
+      --gcp-css-bg: #f8f9fa;
     }
 
     legend {
@@ -73,11 +75,6 @@
       border: 1px solid #bdc1c6;
       border-radius: 4px;
       font: inherit;
-    }
-
-    select {
-      font: inherit;
-      padding: 2px;
     }
   }
 }

@@ -85,3 +85,29 @@ export async function startPage(slug: string | null, start: (config: Config) => 
     showFatal(error);
   }
 }
+
+export type SelectField = {
+  testid: string;
+  label: string;
+  /** values, or pairs: value and text of an option */
+  options: (string | [string, string])[];
+  value: string;
+  /** data-* used by the panel */
+  data?: Record<string, string>;
+};
+
+/** Select in the look of gcp-css with its label on the border, small enough for side panels (.compact in common.css) */
+export function selectField({ testid, label, options, value, data = {} }: SelectField): string {
+  const attributes = Object.entries(data)
+    .map(([name, text]) => ` data-${name}="${escapeHtml(text)}"`)
+    .join("");
+
+  const list = options
+    .map((option) => (typeof option === "string" ? [option, option] : option))
+    .map(
+      ([v, text]) => `<option value="${escapeHtml(v)}"${v === value ? " selected" : ""}>${escapeHtml(text)}</option>`,
+    )
+    .join("");
+
+  return `<div class="gcp-css input-wrapper compact"><select id="field-${testid}" data-testid="${testid}"${attributes}>${list}</select><label for="field-${testid}">${escapeHtml(label)}</label></div>`;
+}

@@ -4,7 +4,7 @@
  * Typing goes to a field attached to the text, the real SVG text changes with every character, so what is seen is the
  * true rendering. The whole editing is one step of the history. Rules of lines are in text.lib.ts.
  */
-import { escapeHtml } from "./common.ts";
+import { escapeHtml, selectField } from "./common.ts";
 import type { Config } from "./config.ts";
 import type { Editor } from "./editor.core.ts";
 import { formatNumber, precisionFor } from "./geometry.lib.ts";
@@ -266,7 +266,7 @@ export function mountText(panel: HTMLElement, editor: Editor, config: Config): T
 
     panel.innerHTML = `<fieldset><legend>text</legend>
       <div class="paint-row">
-        <select data-prop="font-family" data-testid="text-font" aria-label="font">${list.map((f) => `<option ${f === family ? "selected" : ""}>${escapeHtml(f)}</option>`).join("")}</select>
+        ${selectField({ testid: "text-font", label: "font", options: list, value: family, data: { prop: "font-family" } })}
         <label>size <input type="number" min="0.1" step="any" value="${parseFloat(value("font-size")) || 16}" data-prop="font-size" data-testid="text-size" /></label>
       </div>
       <div class="paint-row gcp-css gcp-small">

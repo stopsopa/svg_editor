@@ -21,14 +21,13 @@
     gap: 6px;
     margin-bottom: 6px;
 
-    label {
+    > label {
       display: flex;
       align-items: center;
       gap: 4px;
     }
 
-    input,
-    select {
+    input {
       font: inherit;
       padding: 2px 4px;
       border: 1px solid #bdc1c6;

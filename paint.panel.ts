@@ -2,7 +2,7 @@
  * Fill, stroke, gradients, patterns and opacity of selected elements. All values go through styleprop.lib.ts, the source of each
  * one is written next to it, so it is clear why a shape has its color before anything is changed.
  */
-import { escapeHtml } from "./common.ts";
+import { escapeHtml, selectField } from "./common.ts";
 import type { Config } from "./config.ts";
 import { formatNumber } from "./geometry.lib.ts";
 import {
@@ -132,6 +132,27 @@ export function mountPaint(
       .join("")}</div>`;
   }
 
+  /** a new pattern is chosen by its look, the current one is named by its id */
+  function kindField(name: Paint, kind: string | undefined, id: string | null): string {
+    const known = kind === undefined || /Gradient$/.test(kind);
+
+    return selectField({
+      testid: `kind-${name}`,
+      label: `kind of ${name}`,
+      options: [
+        ["plain", "one color"],
+        ["linearGradient", "linear gradient"],
+        ["radialGradient", "radial gradient"],
+        ...PATTERNS.map((p): [string, string] => [p, `pattern: ${p}`]),
+        ...(known
+          ? []
+          : [["other", kind === "pattern" ? `pattern #${id}` : `${kind}, edit in the source`] as [string, string]]),
+      ],
+      value: known ? kind || "plain" : "other",
+      data: { kind: name },
+    });
+  }
+
   function colorRow(name: Paint): string {
     const { text, mixed } = common(name);
 
@@ -151,13 +172,7 @@ export function mountPaint(
         </div>
         ${palette(name, text)}
         <div class="paint-row">
-          <select data-kind="${name}" data-testid="kind-${name}" aria-label="kind of ${name}">
-            <option value="plain">one color</option>
-            <option value="linearGradient" ${kind === "linearGradient" ? "selected" : ""}>linear gradient</option>
-            <option value="radialGradient" ${kind === "radialGradient" ? "selected" : ""}>radial gradient</option>
-            ${PATTERNS.map((p) => `<option value="${p}">pattern: ${p}</option>`).join("")}
-            ${kind && !/Gradient$/.test(kind) ? `<option value="other" selected>${kind === "pattern" ? `pattern #${escapeHtml(id || "")}` : `${kind}, edit in the source`}</option>` : ""}
-          </select>
+          ${kindField(name, kind, id)}
         </div>
         ${gradient && /Gradient$/.test(gradient.localName) ? gradientRows(name, gradient) : ""}
         ${gradient && kind === "pattern" ? patternRows(name, gradient) : ""}
@@ -220,11 +235,13 @@ export function mountPaint(
     const select = (name: string): string => {
       const { effective } = common(name);
 
-      return `<label>${name.replace("stroke-line", "")} <select data-prop="${name}" data-testid="prop-${name}">${SELECTS[
-        name
-      ]
-        .map((v) => `<option ${v === effective ? "selected" : ""}>${v}</option>`)
-        .join("")}</select></label>`;
+      return selectField({
+        testid: `prop-${name}`,
+        label: name.replace("stroke-line", ""),
+        options: SELECTS[name],
+        value: effective,
+        data: { prop: name },
+      });
     };
 
     const dash = common("stroke-dasharray").text;
@@ -268,9 +285,7 @@ export function mountPaint(
       <fieldset>
         <legend>transparency</legend>
         ${range("opacity")}${range("fill-opacity")}${range("stroke-opacity")}
-        <label class="paint-row">holes <select data-prop="fill-rule" data-testid="prop-fill-rule">${SELECTS["fill-rule"]
-          .map((v) => `<option ${v === effective ? "selected" : ""}>${v}</option>`)
-          .join("")}</select></label>
+        <div class="paint-row">${selectField({ testid: "prop-fill-rule", label: "holes", options: SELECTS["fill-rule"], value: effective, data: { prop: "fill-rule" } })}</div>
       </fieldset>`;
   }
 

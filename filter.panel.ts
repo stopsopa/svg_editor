@@ -1,4 +1,5 @@
 /** Effect of the selected element: shadow, glow, blur with sliders. Rules are in filter.lib.ts. */
+import { selectField } from "./common.ts";
 import type { Config } from "./config.ts";
 import { buildFilter, recogniseFilter, type Effect, type FilterNode } from "./filter.lib.ts";
 import { formatNumber } from "./geometry.lib.ts";
@@ -175,15 +176,7 @@ export function mountFilter(
     host.classList.add("paint-panel");
 
     host.innerHTML = `<fieldset><legend>effect</legend>
-      <select data-testid="effect" aria-label="effect">${[
-        "none",
-        "shadow",
-        "glow",
-        "blur",
-        ...(chosen === "custom" ? ["custom"] : []),
-      ]
-        .map((name) => `<option ${name === chosen ? "selected" : ""}>${name}</option>`)
-        .join("")}</select>${controls}</fieldset>`;
+      <div class="paint-row">${selectField({ testid: "effect", label: "kind of effect", options: ["none", "shadow", "glow", "blur", ...(chosen === "custom" ? ["custom"] : [])], value: chosen })}</div>${controls}</fieldset>`;
   }
 
   function apply(target: HTMLInputElement, finished: boolean): void {

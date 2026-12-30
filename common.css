@@ -137,3 +137,14 @@ mark {
   white-space: pre-line;
   --popover-offset: 6px;
 }
+
+/* selectField() in common.ts */
+.compact {
+  --gcp-css-font-size: 13px;
+  --gcp-css-small-font-size: 11px;
+  --gcp-css-field-gap: 0;
+  flex: 1;
+  min-width: 90px;
+  /* a half of the label is above the field */
+  margin-top: 6px;
+}

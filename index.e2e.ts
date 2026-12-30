@@ -173,6 +173,21 @@ test("actions: icons with a name, a tooltip saying what they do, only one-way on
   expect(await icons.evaluateAll((list) => list.map((e) => e.textContent?.trim()).join(""))).toBe("");
 });
 
+test("selects and checkboxes have the look of gcp-css and a visible name", async ({ page }) => {
+  const { at } = await open(page);
+  const spot = await at("a", 20, 20);
+  await page.mouse.click(spot.x, spot.y);
+  const wrong = await page
+    .locator("select, input[type=checkbox], input[type=radio]")
+    .evaluateAll((list) =>
+      (list as HTMLInputElement[])
+        .filter((e) => getComputedStyle(e).appearance !== "none" || !e.labels?.[0]?.textContent?.trim())
+        .map((e) => e.dataset.testid),
+    );
+  expect(wrong).toEqual([]);
+  expect(await page.locator("select").count()).toBeGreaterThan(7);
+});
+
 test("every one-way action is undone to identical text", async ({ page }) => {
   const fixtures: Record<string, [string, string]> = {
     toPath: [`<rect id="x" x="1" y="1" width="20" height="30" rx="3" fill="red" class="q"/>`, "x"],

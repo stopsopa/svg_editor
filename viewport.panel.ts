@@ -2,6 +2,7 @@
  * Two groups of controls which are easy to confuse, so they are named, colored and described differently:
  * "Document - saved in the SVG" and "View - editor only".
  */
+import { selectField } from "./common.ts";
 import { formatNumber, type Rect } from "./geometry.lib.ts";
 import { parseLength, parseViewBox, type Viewport, type ViewSettings } from "./viewport.lib.ts";
 
@@ -35,7 +36,7 @@ export function mountViewportPanel(host: HTMLElement, viewport: Viewport, option
       <p>Changes the file, the source and the url.</p>
       <div class="row">viewBox ${field("x")}${field("y")}${field("w")}${field("h")}</div>
       <div class="row">${field("width")}${field("height")}<small>optional size on a page</small></div>
-      <div class="row"><label>preserveAspectRatio <select data-testid="doc-ratio">${RATIOS.map((r) => `<option>${r}</option>`).join("")}</select></label></div>
+      <div class="row">${selectField({ testid: "doc-ratio", label: "preserveAspectRatio", options: RATIOS, value: RATIOS[0] })}</div>
       <div class="row gcp-css">
         <div class="button-group">${sizePresets
           .map(
@@ -62,10 +63,10 @@ export function mountViewportPanel(host: HTMLElement, viewport: Viewport, option
         </div>
       </div>
       <div class="row">
-        <label>background <select data-view="background" data-testid="view-background"><option>checker</option><option>white</option><option>dark</option></select></label>
+        ${selectField({ testid: "view-background", label: "background", options: ["checker", "white", "dark"], value: "checker", data: { view: "background" } })}
         <label>currentColor <input type="color" data-view="currentColor" data-testid="view-currentColor" /></label>
       </div>
-      <div class="row">${box("border", "frame border")}${box("grid", "grid")}${box("outside", "show outside")}</div>
+      <div class="row gcp-css">${box("border", "frame border")}${box("grid", "grid")}${box("outside", "show outside")}</div>
     </fieldset>`;
 
   const get = <T extends HTMLElement>(testid: string): T => host.querySelector(`[data-testid="${testid}"]`) as T;

@@ -2,6 +2,7 @@
  * Operations on whole shapes as actions of the editor: pathops.lib.ts, intersect.lib.ts, boolean.lib.ts and
  * clipmask.lib.ts connected with selected elements, and the small panel with their numbers.
  */
+import { selectField } from "./common.ts";
 import type { Action } from "./actions.lib.ts";
 import { closeSubpath, fromAbsolute, openSubpath, reverse, toAbsoluteSegments, type BezierPath } from "./bezier.lib.ts";
 import { combine, offsetArea, type Corners, type Operation, type Paper } from "./boolean.lib.ts";
@@ -370,9 +371,7 @@ export function mountPathOperations(
     if (!host.contains(document.activeElement)) {
       host.innerHTML = `<fieldset><legend>numbers for operations</legend>
         <div class="paint-row">${field("distance", "offset, extend by")}${field("tolerance", "tolerance")}</div>
-        <div class="paint-row"><label>corners of offset <select data-testid="setting-corners">${["round", "sharp"]
-          .map((c) => `<option ${c === corners ? "selected" : ""}>${c}</option>`)
-          .join("")}</select></label></div>
+        <div class="paint-row">${selectField({ testid: "setting-corners", label: "corners of offset", options: ["round", "sharp"], value: corners })}</div>
         <div class="paint-row">${field("from", "trim from %")}${field("to", "to %")}</div></fieldset>`;
     }
   }
