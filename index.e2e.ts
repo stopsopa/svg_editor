@@ -375,6 +375,9 @@ test("problems: red icon, line in the source, the drawing waits", async ({ page 
   const { el } = await open(page);
   await setSource(page, (text) => text.replace("</g>", ""));
   await expect(page.getByTestId("tab-problems")).toHaveAttribute("data-state", "error");
+  // not hidden behind the arrow of tabs which don't fit
+  await expect(page.getByTestId("tab-problems")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".right [data-vanilla-tabs-nav]").first()).toBeHidden();
   await expect(el("a")).toBeVisible();
   await page.getByTestId("tab-problems").click();
   await page.getByTestId("problem").first().click();
@@ -399,12 +402,16 @@ test("shortcuts: help opened with ?, active tool first, found by keys, typing is
 test("view settings are remembered and never saved in the document", async ({ page }) => {
   await open(page);
   const before = await sourceText(page);
+  await expect(page.getByTestId("group-document")).toBeHidden();
+  await page.getByTestId("tab-document").click();
+  await expect(page.getByTestId("properties")).toBeHidden();
   await page.getByTestId("view-background").selectOption("dark");
   await page.getByTestId("view-grid").check();
   expect(await sourceText(page)).toBe(before);
   await expect(page.getByTestId("undo")).toBeDisabled();
   await page.reload();
   await expect(page.getByTestId("canvas")).toHaveAttribute("data-background", "dark");
+  await page.getByTestId("tab-document").click();
   await page.getByTestId("doc-size-48").click();
   expect(await sourceText(page)).toContain('viewBox="0 0 48 48"');
   await expect(page.getByTestId("undo")).toBeEnabled();

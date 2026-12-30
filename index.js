@@ -151,7 +151,7 @@ startPage(null, async (config) => {
             keys: ["?"],
             context: "canvas",
             action: "this list",
-            run: () => vanillaTabs.activeByIndex(tabs.closest("[data-vanilla-tabs]"), 1),
+            run: () => vanillaTabs.activeByButtonElement(tabs, byTestId("tab-shortcuts")),
         },
     ]);
     const unknown = editor.shortcuts.unknown();

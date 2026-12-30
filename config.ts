@@ -18,7 +18,6 @@ export const defaults = {
     currentColorPreview: "#1f1f1f",
   },
   stroke: {
-    widths: [0.5, 1, 2, 4],
     defaultWidth: 1,
     widthStep: 0.5,
     dashPresets: ["", "4 2"],
@@ -155,7 +154,7 @@ export function validateConfig(raw: unknown): Config {
     ["snap.angleDeg", config.snap.angleDeg],
     ["document.newSize.width", config.document.newSize.width],
     ["document.newSize.height", config.document.newSize.height],
-    ...config.stroke.widths.map((width, i): [string, number] => [`stroke.widths[${i}]`, width]),
+    ...config.document.sizePresets.map((size, i): [string, number] => [`document.sizePresets[${i}]`, size]),
   ];
 
   for (const [key, value] of positive) {

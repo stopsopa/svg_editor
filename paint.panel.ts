@@ -36,6 +36,8 @@ import {
 export type PaintHost = {
   elements: () => SVGElement[];
   root: () => SVGSVGElement;
+  /** the shorter side of the frame of the document: the thickest line which makes sense */
+  size: () => number;
   /** finished: false while a color is being chosen */
   changed: (finished: boolean) => void;
   warn: (message: string | null) => void;
@@ -44,6 +46,17 @@ export type PaintHost = {
 export type PaintPanel = { render: () => void };
 
 type Paint = "fill" | "stroke";
+
+/** Step of a slider: 1 or 5 with zeros, so halves can be always set. At least 200 of them on the whole length, but never bigger than the limit */
+function stepFor(max: number, limit: number): number {
+  const wanted = max / 200;
+
+  const power = 10 ** Math.floor(Math.log10(wanted));
+
+  const nice = 5 * power <= wanted ? 5 : 1;
+
+  return Math.min(limit, Number((nice * power).toPrecision(1)));
+}
 
 /** a pattern can be a whole drawing, a list of all its colors would push everything else out of the panel */
 const MAX_PATTERN_COLORS = 6;
@@ -56,7 +69,7 @@ const SELECTS: Record<string, string[]> = {
 
 export function mountPaint(
   host: HTMLElement,
-  { elements, root, changed, warn }: PaintHost,
+  { elements, root, size, changed, warn }: PaintHost,
   config: Config,
 ): PaintPanel {
   host.classList.add("paint-panel");
@@ -186,7 +199,7 @@ export function mountPaint(
 
     return `
       <div class="gradient" data-testid="pattern-${name}">
-        <label class="paint-row">angle <input type="range" min="-180" max="180" step="5" value="${angle}" data-pattern="${name}.angle" data-testid="pattern-angle-${name}" /> <output>${angle}°</output></label>
+        <label class="paint-row">angle <input type="range" min="-180" max="180" step="5" value="${angle}" data-pattern="${name}.angle" data-testid="pattern-angle-${name}" /> <output data-unit="°">${angle}°</output></label>
         <label class="paint-row">scale <input type="number" min="0" step="any" value="${formatNumber(scale, 4)}" data-pattern="${name}.scale" data-testid="pattern-scale-${name}" /></label>
         ${colors
           .slice(0, MAX_PATTERN_COLORS)
@@ -209,7 +222,7 @@ export function mountPaint(
       <div class="gradient" data-testid="gradient-${name}">
         ${
           gradient.localName === "linearGradient"
-            ? `<label class="paint-row">angle <input type="range" min="-180" max="180" step="5" value="${readAngle(gradient)}" data-angle="${name}" data-testid="angle-${name}" /> <output>${readAngle(gradient)}°</output></label>`
+            ? `<label class="paint-row">angle <input type="range" min="-180" max="180" step="5" value="${readAngle(gradient)}" data-angle="${name}" data-testid="angle-${name}" /> <output data-unit="°">${readAngle(gradient)}°</output></label>`
             : ""
         }
         ${stops
@@ -232,6 +245,9 @@ export function mountPaint(
 
     const number = parseFloat(width.text) || 0;
 
+    // a line can be already thicker than the document
+    const max = Math.max(size(), number);
+
     const select = (name: string): string => {
       const { effective } = common(name);
 
@@ -249,16 +265,8 @@ export function mountPaint(
     return `
       <fieldset data-testid="stroke-details">
         <legend>line</legend>
-        <div class="paint-row gcp-css gcp-small">
-          <div class="button-group widths">${config.stroke.widths
-            .map(
-              (w) =>
-                `<button type="button" class="${w === number ? "" : "secondary"}" data-width="${w}" data-testid="width-${w}">${w}</button>`,
-            )
-            .join("")}</div>
-        </div>
         <div class="paint-row">
-          <label>width <input type="number" min="0" step="${config.stroke.widthStep}" value="${number}" data-prop="stroke-width" data-testid="prop-stroke-width" /></label>
+          <label class="wide">width <input type="range" min="0" max="${max}" step="${stepFor(max, config.stroke.widthStep)}" value="${number}" data-prop="stroke-width" data-testid="prop-stroke-width" /> <output data-testid="stroke-width-value">${number}</output></label>
           ${sourceOf("stroke-width")}
         </div>
         <div class="paint-row">${select("stroke-linecap")}${select("stroke-linejoin")}
@@ -443,6 +451,13 @@ export function mountPaint(
     if (target.type === "color" || target.type === "range") {
       busy = true;
 
+      const output = target.parentElement?.querySelector("output");
+
+      // the panel is not drawn again while the slider is moved
+      if (output) {
+        output.textContent = `${target.value}${output.dataset.unit || ""}`;
+      }
+
       apply(target, false);
     }
   });
@@ -462,12 +477,10 @@ export function mountPaint(
       return;
     }
 
-    const { color, for: name, width, reset, addStop, removeStop } = button.dataset;
+    const { color, for: name, reset, addStop, removeStop } = button.dataset;
 
     if (color && name) {
       write(name, color);
-    } else if (width) {
-      write("stroke-width", width);
     } else if (reset) {
       const ids = elements().map((e) => idFromUrl(e.getAttribute(reset)));
 

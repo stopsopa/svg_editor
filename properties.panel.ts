@@ -38,6 +38,8 @@ export function mountProperties(host: HTMLElement, editor: Editor, config: Confi
   /** elements of kinds without tools are never painted, nothing is written inside of them */
   const known = () => selection.elements().filter((e) => kindOf(e) !== "opaque");
 
+  const size = (): number => Math.min(viewport.frame().rect.width, viewport.frame().rect.height);
+
   const text = mountText(section(), editor, config);
 
   const paint = mountPaint(
@@ -45,6 +47,7 @@ export function mountProperties(host: HTMLElement, editor: Editor, config: Confi
     {
       elements: known,
       root: doc.root,
+      size,
       changed: editor.changed,
       warn: (message) => problems.set("paint", message ? [{ severity: "warning", message }] : []),
     },
@@ -56,7 +59,7 @@ export function mountProperties(host: HTMLElement, editor: Editor, config: Confi
     {
       element: () => (known().length === 1 && selection.elements().length === 1 ? known()[0] : null),
       root: doc.root,
-      size: () => Math.min(viewport.frame().rect.width, viewport.frame().rect.height),
+      size,
       changed: editor.changed,
     },
     config,

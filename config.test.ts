@@ -21,8 +21,14 @@ describe("config", () => {
   it("errors name the broken key", () => {
     assert.throws(() => validateConfig({ nudge: { smal: 2 } }), /unknown key "nudge\.smal"/);
     assert.throws(() => validateConfig({ nudge: { small: "2" } }), /"nudge\.small" should be number, it is string/);
-    assert.throws(() => validateConfig({ stroke: { widths: [1, "a"] } }), /"stroke\.widths\[1\]" should be number/);
-    assert.throws(() => validateConfig({ stroke: { widths: [1, -1] } }), /"stroke\.widths\[1\]" should be greater/);
+    assert.throws(
+      () => validateConfig({ document: { sizePresets: [1, "a"] } }),
+      /"document\.sizePresets\[1\]" should be number/,
+    );
+    assert.throws(
+      () => validateConfig({ document: { sizePresets: [1, -1] } }),
+      /"document\.sizePresets\[1\]" should be greater/,
+    );
     assert.throws(() => validateConfig({ precision: { max: 1.5 } }), /precision\.max/);
     assert.throws(() => validateConfig({ viewport: { zoomMin: 100 } }), /zoomMin/);
     assert.throws(() => validateConfig({ shortcuts: { undo: "Mod+Z" } }), /"shortcuts\.undo" should be a list of keys/);

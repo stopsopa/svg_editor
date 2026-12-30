@@ -141,4 +141,10 @@
   border-left: 1px solid #dadce0;
   overflow: auto;
   padding: 8px;
+
+  /* all four have to be visible: the icon of an error is on the last one */
+  [data-vanilla-tabs] > [data-buttons] > * {
+    padding-inline: 7px;
+    font-size: 14px;
+  }
 }

@@ -9,7 +9,6 @@
     "currentColorPreview": "#1f1f1f"
   },
   "stroke": {
-    "widths": [0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 16],
     "defaultWidth": 1,
     "widthStep": 0.5,
     "dashPresets": ["", "4 2", "1 3", "8 4 2 4"],

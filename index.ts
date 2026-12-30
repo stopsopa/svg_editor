@@ -208,7 +208,7 @@ startPage(null, async (config) => {
       keys: ["?"],
       context: "canvas",
       action: "this list",
-      run: () => vanillaTabs.activeByIndex(tabs.closest("[data-vanilla-tabs]") as HTMLElement, 1),
+      run: () => vanillaTabs.activeByButtonElement(tabs, byTestId("tab-shortcuts")),
     },
   ]);
 
