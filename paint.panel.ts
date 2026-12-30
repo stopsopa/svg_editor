@@ -5,6 +5,7 @@
 import { escapeHtml, selectField } from "./common.ts";
 import type { Config } from "./config.ts";
 import { formatNumber } from "./geometry.lib.ts";
+import { isDragged, numberField } from "./numbers.ts";
 import {
   createGradient,
   createPattern,
@@ -203,7 +204,7 @@ export function mountPaint(
     return `
       <div class="gradient" data-testid="pattern-${name}">
         <label class="paint-row">angle <input type="range" min="-180" max="180" step="5" value="${angle}" data-pattern="${name}.angle" data-testid="pattern-angle-${name}" /> <output data-unit="°">${angle}°</output></label>
-        <label class="paint-row">scale <input type="number" min="0" step="any" value="${formatNumber(scale, 4)}" data-pattern="${name}.scale" data-testid="pattern-scale-${name}" /></label>
+        <div class="paint-row">${numberField({ testid: `pattern-scale-${name}`, label: "scale", value: formatNumber(scale, 4), range: scale * 2, min: 0, positive: true, data: { pattern: `${name}.scale` } })}</div>
         ${colors
           .slice(0, MAX_PATTERN_COLORS)
           .map(
@@ -234,7 +235,7 @@ export function mountPaint(
           <div class="paint-row" data-testid="stop-${name}">
             <input type="color" value="${toHex(s.color) || "#000000"}" data-stop="${name}.${i}.color" data-testid="stop-color" aria-label="color of the stop" />
             <input type="range" min="0" max="1" step="0.01" value="${s.offset}" data-stop="${name}.${i}.offset" data-testid="stop-offset" aria-label="position of the stop" />
-            <input type="number" min="0" max="1" step="0.1" value="${s.opacity}" data-stop="${name}.${i}.opacity" aria-label="opacity of the stop" />
+            ${numberField({ testid: `stop-opacity-${name}-${i}`, label: "opacity", value: s.opacity, range: 1, min: 0, max: 1, data: { stop: `${name}.${i}.opacity` } })}
             <button type="button" class="paint-reset" data-remove-stop="${name}.${i}" ${stops.length < 3 ? "disabled" : ""}>remove</button>
           </div>`,
           )
@@ -286,7 +287,7 @@ export function mountPaint(
             .filter(Boolean)
             .map((d) => `<option>${d}</option>`)
             .join("")}</datalist>
-          <label>offset <input type="number" step="any" value="${parseFloat(common("stroke-dashoffset").effective) || 0}" data-prop="stroke-dashoffset" data-testid="prop-stroke-dashoffset" /></label>
+          ${numberField({ testid: "prop-stroke-dashoffset", label: "offset", value: parseFloat(common("stroke-dashoffset").effective) || 0, range: size() / 4, data: { prop: "stroke-dashoffset" } })}
         </div>
       </fieldset>`;
   }
@@ -458,7 +459,7 @@ export function mountPaint(
   host.addEventListener("input", (event) => {
     const target = event.target as HTMLInputElement;
 
-    if (target.type === "color" || target.type === "range") {
+    if (target.type === "color" || target.type === "range" || isDragged(event)) {
       busy = true;
 
       const output = target.parentElement?.querySelector("output");

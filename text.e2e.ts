@@ -5,7 +5,7 @@
  *   ./node_modules/.bin/playwright test text.e2e.ts
  */
 import { expect, test, type Page } from "@playwright/test";
-import { centreOf, galleryTests, gap, inside, openTool, smoke } from "./e2e.helpers.ts";
+import { centreOf, galleryTests, gap, inside, openTool, smoke, dragNumber } from "./e2e.helpers.ts";
 
 test("smoke", ({ page }) => smoke(page, "text"));
 
@@ -72,6 +72,11 @@ test("font, size, bold, alignment", async ({ page }) => {
   await click(await at("simple", 25, 18));
   await page.getByTestId("text-size").fill("16");
   await page.getByTestId("text-size").press("Enter");
+  // 16 in 200 pixels: 0.1 for one
+  await dragNumber(page, "text-size", 20);
+  await expect(page.getByTestId("text-size")).toHaveValue("18");
+  await dragNumber(page, "text-size", -20);
+  await expect(page.getByTestId("text-size")).toHaveValue("16");
   await expect(el("simple")).toHaveAttribute("font-size", "16");
   await page.getByTestId("text-bold").click();
   await expect(el("simple")).toHaveAttribute("font-weight", "700");

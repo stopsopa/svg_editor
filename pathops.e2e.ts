@@ -5,7 +5,7 @@
  *   ./node_modules/.bin/playwright test pathops.e2e.ts
  */
 import { expect, test, type Page } from "@playwright/test";
-import { galleryTests, inside, openTool, smoke } from "./e2e.helpers.ts";
+import { galleryTests, inside, openTool, smoke, dragNumber } from "./e2e.helpers.ts";
 
 test("smoke", ({ page }) => smoke(page, "pathops"));
 
@@ -20,7 +20,8 @@ test("simplify, flatten, trim, extend, reverse", async ({ page }) => {
   await select(page, "many");
   await page.getByTestId("action-simplify").click();
   await expect(el("many")).toHaveAttribute("d", /^M58 34 ?L88 34 ?L88 10$/);
-  await page.getByTestId("setting-to").fill("50");
+  await dragNumber(page, "setting-to", -100);
+  await expect(page.getByTestId("setting-to")).toHaveValue("50");
   await page.getByTestId("action-trim").click();
   await expect(el("many")).toHaveAttribute("d", /^M58 34 ?L85 34$/);
   await page.getByTestId("setting-distance").fill("2");

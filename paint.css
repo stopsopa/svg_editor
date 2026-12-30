@@ -46,10 +46,6 @@
       width: 110px;
     }
 
-    input[type="number"] {
-      width: 62px;
-    }
-
     input[type="color"] {
       width: 34px;
       height: 26px;

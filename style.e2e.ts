@@ -5,7 +5,7 @@
  *   ./node_modules/.bin/playwright test style.e2e.ts
  */
 import { expect, test } from "@playwright/test";
-import { colorAt, galleryTests, inside, openTool, smoke } from "./e2e.helpers.ts";
+import { colorAt, galleryTests, inside, openTool, smoke, dragNumber } from "./e2e.helpers.ts";
 
 test("smoke", ({ page }) => smoke(page, "style"));
 
@@ -42,6 +42,20 @@ test("thickness slider: from 0 to the shorter side, live while dragging, one und
   await page.mouse.move(x + width + 20, y + height / 2, { steps: 4 });
   await page.mouse.up();
   await expect(el("a")).toHaveAttribute("stroke-width", "60");
+  await page.getByTestId("undo").click();
+  expect(await file()).toBe(before);
+});
+
+test("offset of dashes is dragged: live, fractions, one undo", async ({ page }) => {
+  const { at, el, click, file } = await openTool(page, "style");
+  await click(await at("a", 30, 14));
+  const before = await file();
+  // range is a quarter of 60: 0.1 for a pixel
+  await dragNumber(page, "prop-stroke-dashoffset", 25, false);
+  await expect(el("a")).toHaveAttribute("stroke-dashoffset", "2.5");
+  await page.mouse.up();
+  await expect(el("a")).toHaveAttribute("stroke-dashoffset", "2.5");
+  await expect(page.getByTestId("prop-stroke-dashoffset")).toHaveValue("2.5");
   await page.getByTestId("undo").click();
   expect(await file()).toBe(before);
 });

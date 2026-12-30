@@ -23,7 +23,7 @@ Directory where to copy icon svg files in this project is `svg`
 # gcp-css
 
 - [gcp-css.css](gcp-css.css)
-- [gcp-css-number.js](gcp-css-number.js) generated file, downloaded from https://stopsopa.github.io/gcp-css/gcp-css/gcp-css-number.js, numbers changed by dragging, loaded by index.html and viewport.html, used by viewport.panel.ts
+- [gcp-css-number.js](gcp-css-number.js) generated file, downloaded from https://stopsopa.github.io/gcp-css/gcp-css/gcp-css-number.js, numbers changed by dragging, loaded by every page with panels, used through numbers.ts
 
 # ace-editor-web-component
 

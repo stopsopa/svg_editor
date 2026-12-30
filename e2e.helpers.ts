@@ -117,6 +117,31 @@ export async function drag(page: Page, from: Spot, to: Spot, keys: string[] = []
   }
 }
 
+/** Changes a number by dragging on its field. The first 3 pixels tell a drag from a click, they don't count */
+export async function dragNumber(page: Page, testid: string, by: number, release = true): Promise<void> {
+  const field = page.getByTestId(testid);
+
+  await field.scrollIntoViewIfNeeded();
+
+  const { x, y } = await centreOf(field);
+
+  const from = Math.round(x);
+
+  const start = from + Math.sign(by) * 3;
+
+  await page.mouse.move(from, y);
+
+  await page.mouse.down();
+
+  await page.mouse.move(start, y);
+
+  await page.mouse.move(start + by, y, { steps: 6 });
+
+  if (release) {
+    await page.mouse.up();
+  }
+}
+
 type AceElement = HTMLElement & { value: string };
 
 export const sourceText = (page: Page): Promise<string> =>

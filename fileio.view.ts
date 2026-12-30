@@ -4,6 +4,7 @@
  */
 import { byTestId } from "./common.ts";
 import { emptyDocument, fileNameFor, refuseFile } from "./fileio.lib.ts";
+import { dragAttributes } from "./numbers.ts";
 import type { ModalElement } from "./ui/modal.ts";
 import type { Workspace } from "./workspace.ts";
 
@@ -36,8 +37,8 @@ export function mountFiles(host: HTMLElement, workspace: Workspace, { tell, url 
         .map((s) => `<button type="button" class="secondary" data-size="${s}" data-testid="new-${s}">${s}</button>`)
         .join("")}</div>
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px">
-        <div class="input-wrapper"><input type="number" min="1" step="any" id="new-width" placeholder=" " value="${width}" data-testid="new-width" /><label for="new-width">Width</label></div>
-        <div class="input-wrapper"><input type="number" min="1" step="any" id="new-height" placeholder=" " value="${height}" data-testid="new-height" /><label for="new-height">Height</label></div>
+        <div class="input-wrapper"><input ${dragAttributes({ range: width, min: 0, positive: true })} id="new-width" value="${width}" data-testid="new-width" /><label for="new-width">Width</label></div>
+        <div class="input-wrapper"><input ${dragAttributes({ range: height, min: 0, positive: true })} id="new-height" value="${height}" data-testid="new-height" /><label for="new-height">Height</label></div>
       </div>
       <button slot="footer" type="button" data-testid="new-create">Create</button>
     </popover-modal>`;

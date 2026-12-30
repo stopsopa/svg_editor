@@ -5,6 +5,7 @@
 import { selectField } from "./common.ts";
 import type { Action } from "./actions.lib.ts";
 import { closeSubpath, fromAbsolute, openSubpath, reverse, toAbsoluteSegments, type BezierPath } from "./bezier.lib.ts";
+import { numberField, type NumberField } from "./numbers.ts";
 import { combine, offsetArea, type Corners, type Operation, type Paper } from "./boolean.lib.ts";
 import { coverOf, coverWith, releaseCover, type CoverKind } from "./clipmask.lib.ts";
 import type { Config } from "./config.ts";
@@ -363,16 +364,18 @@ export function mountPathOperations(
       settings.distance = round(config.pathops.distance * frame());
     }
 
-    const field = (name: keyof Settings, label: string): string =>
-      `<label>${label} <input type="number" step="any" value="${settings[name]}" data-setting="${name}" data-testid="setting-${name}" /></label>`;
+    const field = (name: keyof Settings, label: string, more: Partial<NumberField>): string =>
+      numberField({ testid: `setting-${name}`, label, value: settings[name], data: { setting: name }, ...more });
+
+    const percent = { range: 100, min: 0, max: 100 };
 
     host.hidden = shapes().length === 0;
 
     if (!host.contains(document.activeElement)) {
       host.innerHTML = `<fieldset><legend>numbers for operations</legend>
-        <div class="paint-row">${field("distance", "offset, extend by")}${field("tolerance", "tolerance")}</div>
+        <div class="paint-row">${field("distance", "offset, extend by", { range: frame() / 4 })}${field("tolerance", "tolerance", { range: frame() / 50, min: 0, positive: true })}</div>
         <div class="paint-row">${selectField({ testid: "setting-corners", label: "corners of offset", options: ["round", "sharp"], value: corners })}</div>
-        <div class="paint-row">${field("from", "trim from %")}${field("to", "to %")}</div></fieldset>`;
+        <div class="paint-row">${field("from", "trim from %", percent)}${field("to", "to %", percent)}</div></fieldset>`;
     }
   }
 

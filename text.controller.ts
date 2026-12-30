@@ -4,6 +4,7 @@
  * Typing goes to a field attached to the text, the real SVG text changes with every character, so what is seen is the
  * true rendering. The whole editing is one step of the history. Rules of lines are in text.lib.ts.
  */
+import { isDragged, numberField } from "./numbers.ts";
 import { escapeHtml, selectField } from "./common.ts";
 import type { Config } from "./config.ts";
 import type { Editor } from "./editor.core.ts";
@@ -261,25 +262,25 @@ export function mountText(panel: HTMLElement, editor: Editor, config: Config): T
 
     const align = resolveProp(element, "text-anchor").effective;
 
+    const fontSize = parseFloat(value("font-size")) || 16;
+
     const toggle = (id: string, label: string, on: boolean): string =>
       `<button type="button" class="${on ? "" : "secondary"}" data-toggle="${id}" data-testid="text-${id}" aria-pressed="${on}">${label}</button>`;
 
     panel.innerHTML = `<fieldset><legend>text</legend>
       <div class="paint-row">
         ${selectField({ testid: "text-font", label: "font", options: list, value: family, data: { prop: "font-family" } })}
-        <label>size <input type="number" min="0.1" step="any" value="${parseFloat(value("font-size")) || 16}" data-prop="font-size" data-testid="text-size" /></label>
+        ${numberField({ testid: "text-size", label: "size", value: fontSize, range: fontSize, min: 0, positive: true, data: { prop: "font-size" } })}
       </div>
       <div class="paint-row gcp-css gcp-small">
         <div class="button-group">${toggle("bold", "bold", bold)}${toggle("italic", "italic", italic)}</div>
         <div class="button-group">${(["start", "middle", "end"] as const).map((a) => toggle(a, { start: "left", middle: "centre", end: "right" }[a], a === align)).join("")}</div>
       </div>
-      <label class="paint-row">spacing <input type="number" step="any" value="${parseFloat(value("letter-spacing")) || 0}" data-prop="letter-spacing" data-testid="text-spacing" /></label>
+      <div class="paint-row">${numberField({ testid: "text-spacing", label: "spacing", value: parseFloat(value("letter-spacing")) || 0, range: fontSize, data: { prop: "letter-spacing" } })}</div>
       <small>The font is not a part of the file. The text looks the same only where this font is installed.</small></fieldset>`;
   }
 
-  panel.addEventListener("change", (event) => {
-    const target = event.target as HTMLInputElement;
-
+  const apply = (target: HTMLInputElement, finished: boolean): void => {
     const element = chosen();
 
     if (element && target.dataset.prop && target.value !== "") {
@@ -290,9 +291,17 @@ export function mountText(panel: HTMLElement, editor: Editor, config: Config): T
         element.setAttribute("font-size", String(parseFloat(target.value)));
       }
 
-      changed(true);
+      changed(finished);
+    }
+  };
+
+  panel.addEventListener("input", (event) => {
+    if (isDragged(event)) {
+      apply(event.target as HTMLInputElement, false);
     }
   });
+
+  panel.addEventListener("change", (event) => apply(event.target as HTMLInputElement, true));
 
   panel.addEventListener("click", (event) => {
     const what = (event.target as Element).closest<HTMLElement>("[data-toggle]")?.dataset.toggle;

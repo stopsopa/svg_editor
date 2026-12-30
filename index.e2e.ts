@@ -173,7 +173,7 @@ test("actions: icons with a name, a tooltip saying what they do, only one-way on
   expect(await icons.evaluateAll((list) => list.map((e) => e.textContent?.trim()).join(""))).toBe("");
 });
 
-test("selects and checkboxes have the look of gcp-css and a visible name", async ({ page }) => {
+test("selects, checkboxes and numbers have the look of gcp-css and a visible name", async ({ page }) => {
   const { at } = await open(page);
   const spot = await at("a", 20, 20);
   await page.mouse.click(spot.x, spot.y);
@@ -181,7 +181,12 @@ test("selects and checkboxes have the look of gcp-css and a visible name", async
     .locator("select, input[type=checkbox], input[type=radio]")
     .evaluateAll((list) =>
       (list as HTMLInputElement[])
-        .filter((e) => getComputedStyle(e).appearance !== "none" || !e.labels?.[0]?.textContent?.trim())
+        .filter(
+          (e) =>
+            (e.type === "number"
+              ? !e.matches(".gcp-css [data-gcp-number]")
+              : getComputedStyle(e).appearance !== "none") || !e.labels?.[0]?.textContent?.trim(),
+        )
         .map((e) => e.dataset.testid),
     );
   expect(wrong).toEqual([]);

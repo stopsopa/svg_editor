@@ -2,8 +2,9 @@
  * Two groups of controls which are easy to confuse, so they are named, colored and described differently:
  * "Document - saved in the SVG" and "View - editor only".
  */
-import { numberField, selectField } from "./common.ts";
+import { selectField } from "./common.ts";
 import { formatNumber, type Rect } from "./geometry.lib.ts";
+import { isDragged, numberField } from "./numbers.ts";
 import { parseViewBox, type Viewport, type ViewSettings } from "./viewport.lib.ts";
 
 export type PanelOptions = {
@@ -20,9 +21,6 @@ export type PanelOptions = {
 /** number and unit */
 const LENGTH = /^\s*([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)\s*([a-z%]*)\s*$/i;
 
-/** Dragging by this many pixels makes a document about two times bigger, a small icon is not harder to set than a poster */
-const DRAG_PX = 200;
-
 const RATIOS = ["xMidYMid meet", "xMidYMid slice", "xMinYMin meet", "xMaxYMax meet", "none"];
 
 export function mountViewportPanel(host: HTMLElement, viewport: Viewport, options: PanelOptions): () => void {
@@ -30,7 +28,13 @@ export function mountViewportPanel(host: HTMLElement, viewport: Viewport, option
 
   host.classList.add("viewport-panel");
 
-  const field = (name: string): string => numberField(`doc-${name}`, name, { field: name });
+  const field = (name: string): string =>
+    numberField({
+      testid: `doc-${name}`,
+      label: name,
+      positive: name !== "x" && name !== "y",
+      data: { field: name },
+    });
 
   const box = (name: keyof ViewSettings, label: string): string =>
     `<label><input type="checkbox" data-view="${name}" data-testid="view-${name}" /> ${label}</label>`;
@@ -128,7 +132,11 @@ export function mountViewportPanel(host: HTMLElement, viewport: Viewport, option
         : name;
     }
 
+    const { rect } = viewport.frame();
+
     for (const input of inputs) {
+      input.dataset.range = String(Math.max(rect.width, rect.height));
+
       if (document.activeElement !== input) {
         input.value = values[input.dataset.field as string];
       }
@@ -203,32 +211,12 @@ export function mountViewportPanel(host: HTMLElement, viewport: Viewport, option
 
     let empty = false;
 
-    // step only for dragging: a fraction typed by hand is as good as any other number
     input.addEventListener("pointerdown", () => {
-      const { width, height } = viewport.frame().rect;
-
-      const size = Math.max(width, height);
-
-      const step = Math.min(1, 10 ** Math.floor(Math.log10(size / 10)));
-
-      input.step = String(Number(step.toPrecision(1)));
-
-      input.min = isSize ? input.step : "";
-
-      input.dataset.gcpNumberPixels = String(Math.max(1, Math.round((DRAG_PX * step) / size)));
-
       empty = input.value === "";
     });
 
-    input.addEventListener("pointerup", () => {
-      input.step = "any";
-
-      input.min = "";
-    });
-
     input.addEventListener("input", (event) => {
-      // typing is finished by "change", half of a number is not a number
-      if (event instanceof InputEvent) {
+      if (!isDragged(event)) {
         return;
       }
 

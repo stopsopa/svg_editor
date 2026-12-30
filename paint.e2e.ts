@@ -5,7 +5,18 @@
  *   ./node_modules/.bin/playwright test paint.e2e.ts
  */
 import { expect, test } from "@playwright/test";
-import { centreOf, colorAt, drag, galleryTests, gap, inside, openTool, smoke, whereIs } from "./e2e.helpers.ts";
+import {
+  centreOf,
+  colorAt,
+  drag,
+  galleryTests,
+  gap,
+  inside,
+  openTool,
+  smoke,
+  whereIs,
+  dragNumber,
+} from "./e2e.helpers.ts";
 
 test("smoke", ({ page }) => smoke(page, "paint"));
 
@@ -30,6 +41,21 @@ test("a gradient of one shape is made, changed and cleaned up without touching t
   expect(await file()).toContain("<radialGradient");
   await page.getByTestId("undo").click();
   expect(await file()).not.toContain("<radialGradient");
+});
+
+test("opacity of a color and scale of a pattern are dragged inside of their limits", async ({ page }) => {
+  const { at, click, canvas } = await openTool(page, "paint");
+  await click(await at("a", 25, 29));
+  const stop = canvas.locator(".area #sky-2 stop").first();
+  await dragNumber(page, "stop-opacity-fill-0", -60, false);
+  await expect(stop).toHaveAttribute("stop-opacity", "0.7");
+  await page.mouse.up();
+  await dragNumber(page, "stop-opacity-fill-0", 300);
+  await expect(page.getByTestId("stop-opacity-fill-0")).toHaveValue("1");
+  await page.getByTestId("kind-fill").selectOption("dots");
+  await dragNumber(page, "pattern-scale-fill", -900);
+  await expect(page.getByTestId("pattern-scale-fill")).toHaveValue("0.01");
+  await expect(canvas.locator(".area #dots")).toHaveAttribute("patternTransform", "scale(0.01)");
 });
 
 test("handles on the canvas: gradient follows the mouse, the other shape keeps its own", async ({ page }) => {
