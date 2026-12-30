@@ -1,0 +1,47 @@
+/* List of problems and the label of its tab, see problems.view.ts */
+.problems-icon {
+  vertical-align: -3px;
+}
+
+.problems-label {
+  &[data-state="error"] {
+    color: #d93025;
+  }
+
+  &[data-state="warning"] {
+    color: #e37400;
+  }
+}
+
+.problems {
+  font-size: 13px;
+
+  .problem {
+    all: unset;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    gap: 6px;
+    width: 100%;
+    padding: 6px 4px;
+    border-bottom: 1px solid #e8eaed;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: #f1f3f4;
+    }
+
+    &[data-severity="error"] svg {
+      color: #d93025;
+    }
+
+    &[data-severity="warning"] svg {
+      color: #e37400;
+    }
+
+    small {
+      color: #5f6368;
+    }
+  }
+}

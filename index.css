@@ -1,0 +1,164 @@
+.editor-page {
+  height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+
+  .too-narrow {
+    display: none;
+  }
+
+  &.narrow {
+    display: block;
+
+    > :not(.too-narrow, [popover]) {
+      display: none;
+    }
+
+    .too-narrow {
+      display: block;
+      padding: 24px;
+    }
+  }
+
+  &.dropping::after {
+    content: "Drop an SVG file";
+    position: fixed;
+    inset: 12px;
+    display: grid;
+    place-items: center;
+    border: 3px dashed #1a73e8;
+    border-radius: 12px;
+    background: #e8f0fecc;
+    font-size: 24px;
+    pointer-events: none;
+    z-index: 5;
+  }
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 12px;
+  border-bottom: 1px solid #dadce0;
+
+  .toolbar-info {
+    margin-left: auto;
+    display: flex;
+    gap: 14px;
+    font-size: 12px;
+    color: #5f6368;
+  }
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 380px 1fr 360px;
+  min-height: 0;
+
+  > section {
+    min-width: 0;
+    min-height: 0;
+  }
+}
+
+.left {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #dadce0;
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 28px;
+    overflow: hidden;
+
+    &[open] {
+      flex: 1 1 0;
+    }
+
+    &::details-content {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    &:not([open]) {
+      flex: 0 0 28px !important;
+    }
+
+    > summary {
+      flex: 0 0 auto;
+      padding: 5px 10px;
+      background: #f8f9fa;
+      border-bottom: 1px solid #e8eaed;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .panel-body {
+      height: 100%;
+      overflow: auto;
+    }
+  }
+
+  .splitter {
+    height: 7px;
+    cursor: row-resize;
+    background: #e8eaed;
+    touch-action: none;
+
+    &:hover {
+      background: #c6dafc;
+    }
+  }
+}
+
+.canvas-column {
+  &:focus-visible {
+    outline: 2px solid #1a73e8;
+    outline-offset: -2px;
+  }
+
+  &[data-tool="pen"],
+  &[data-tool="rect"],
+  &[data-tool="ellipse"],
+  &[data-tool="line"] {
+    cursor: crosshair;
+  }
+
+  &[data-tool="text"] {
+    cursor: text;
+  }
+
+  &.panning {
+    cursor: grab;
+  }
+}
+
+.right {
+  border-left: 1px solid #dadce0;
+  overflow: auto;
+  padding: 8px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-bottom: 10px;
+
+  [aria-disabled="true"] {
+    opacity: 0.45;
+  }
+
+  .one-way {
+    margin-left: 4px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: #feefc3;
+    color: #7a4f01;
+    font-size: 10px;
+  }
+}

@@ -1,0 +1,65 @@
+# Typecheck, build, test and release to GitHub Pages.
+# Order: type -> build (with assembling _site/) -> test (unit, e2e against _site/) -> deploy.
+# Any failed step stops the release. Formatting is a local matter (xx "style:fix"), it is not checked here.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # version comes from "packageManager" in package.json
+      - run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      - name: type
+        run: ./node_modules/.bin/tsc -p tsconfig.json
+      - name: build
+        run: |
+          ./node_modules/.bin/tsc -p tsconfig.build.json
+          /bin/bash site.sh
+      - name: unit tests
+        run: node --test "*.test.ts"
+      - run: ./node_modules/.bin/playwright install --with-deps chromium
+      - name: e2e tests
+        run: ./node_modules/.bin/playwright test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright
+          path: |
+            playwright-report/
+            test-results/
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

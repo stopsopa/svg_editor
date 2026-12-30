@@ -1,0 +1,14 @@
+{
+  "importmap": {
+    "dompurify": "./node_modules/dompurify/dist/purify.es.mjs",
+    "idiomorph": "./node_modules/idiomorph/dist/idiomorph.esm.js"
+  },
+  "scripts": [
+    "./node_modules/lz-string/libs/lz-string.min.js",
+    "./node_modules/paper/dist/paper-core.min.js",
+    "./node_modules/ace-builds/src-min-noconflict/ace.js",
+    "./node_modules/ace-builds/src-min-noconflict/mode-svg.js",
+    "./node_modules/ace-builds/src-min-noconflict/theme-chrome.js",
+    "./node_modules/ace-builds/src-min-noconflict/ext-searchbox.js"
+  ]
+}

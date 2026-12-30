@@ -1,0 +1,138 @@
+/* Shared look of all pages. Components keep their own styles next to them. */
+.iter {
+  font-family: "Inter", sans-serif;
+  font-feature-settings:
+    "liga" 1,
+    "calt" 1,
+    "zero",
+    "ss01";
+}
+
+.noiter {
+  font-family: revert;
+  font-feature-settings: revert;
+}
+
+@supports (font-variation-settings: normal) {
+  .iter {
+    font-family: "Inter var", sans-serif;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* stronger than display set by components */
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  color: #202124;
+  background: #fff;
+}
+
+/* until the component is loaded: keep its content out of the page */
+popover-modal:not(:defined) {
+  display: none;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 24px;
+  border-bottom: 1px solid #dadce0;
+
+  h1 {
+    font-size: 18px;
+    margin: 0;
+    flex: 1;
+  }
+}
+
+.page {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 8px 24px 80px;
+  line-height: 1.5;
+
+  h2 {
+    margin: 32px 0 8px;
+    font-size: 20px;
+  }
+
+  table {
+    border-collapse: collapse;
+    font-size: 14px;
+
+    td,
+    th {
+      border: 1px solid #dadce0;
+      padding: 4px 10px;
+      text-align: left;
+    }
+  }
+}
+
+code,
+pre,
+.code {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 13px;
+}
+
+pre,
+.code {
+  background: #f8f9fa;
+  border: 1px solid #e8eaed;
+  border-radius: 6px;
+  padding: 10px 12px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+mark {
+  background: #fde293;
+  border-radius: 3px;
+}
+
+.fatal {
+  margin: 24px;
+  padding: 16px;
+  border: 2px solid #d93025;
+  border-radius: 8px;
+  color: #d93025;
+  background: #fce8e6;
+}
+
+/* box in which svg of a playground or of a gallery card lives */
+.stage {
+  position: relative;
+  height: 260px;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: repeating-conic-gradient(#f3f4f6 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+
+  > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* see tooltip.ts */
+.tooltip {
+  max-width: 280px;
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 8px;
+  background: #3c4043;
+  color: #fff;
+  font-size: 12px;
+  --popover-offset: 6px;
+}

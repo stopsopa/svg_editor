@@ -7,7 +7,7 @@
     "noEmit": false,
     "sourceMap": false
   },
-  "include": ["*.ts"],
+  "include": ["*.ts", "ui/*.ts", "queryparams/core/*.ts"],
   "exclude": [
     "node_modules",
     "__linked",
@@ -17,6 +17,9 @@
     "xx.ts",
     "*.test.ts",
     "*.e2e.ts",
-    "*.config.ts"
+    "*.config.ts",
+    "e2e.helpers.ts",
+    "pagehead.ts",
+    "testing.helpers.ts"
   ]
 }

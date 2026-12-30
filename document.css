@@ -1,0 +1,24 @@
+.document-playground {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 8px;
+
+  .stage,
+  .document-source {
+    height: 340px;
+  }
+
+  .document-source {
+    overflow: auto;
+    border: 1px solid #dadce0;
+    border-radius: 6px;
+  }
+}
+
+.document-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}

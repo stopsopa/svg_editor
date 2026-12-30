@@ -1,0 +1,79 @@
+.dashboard-top {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+
+  h1 {
+    flex: 1;
+  }
+}
+
+.dashboard-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 16px;
+}
+
+.dashboard-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.dashboard-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  padding: 14px;
+
+  &[data-status="todo"] {
+    background: #f8f9fa;
+    color: #5f6368;
+  }
+
+  h3 {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    font-size: 16px;
+    gap: 8px;
+  }
+
+  p {
+    margin: 0;
+    flex: 1;
+    font-size: 14px;
+  }
+
+  .badge {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: #e8eaed;
+
+    &[data-status="done"] {
+      background: #ceead6;
+      color: #0d652d;
+    }
+
+    &[data-status="in progress"] {
+      background: #feefc3;
+      color: #7a4f01;
+    }
+  }
+
+  .chips a {
+    display: inline-block;
+    margin: 0 4px 4px 0;
+    padding: 0 7px;
+    border-radius: 10px;
+    background: #fce8e6;
+    color: #a50e0e;
+    font-size: 12px;
+    text-decoration: none;
+  }
+}

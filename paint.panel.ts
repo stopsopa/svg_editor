@@ -1,0 +1,488 @@
+/**
+ * Fill, stroke, gradients, patterns and opacity of selected elements. All values go through styleprop.lib.ts, the source of each
+ * one is written next to it, so it is clear why a shape has its color before anything is changed.
+ */
+import { escapeHtml } from "./common.ts";
+import type { Config } from "./config.ts";
+import { formatNumber } from "./geometry.lib.ts";
+import {
+  createGradient,
+  createPattern,
+  idFromUrl,
+  ownDefinition,
+  PATTERNS,
+  patternColors,
+  readAngle,
+  readPatternTransform,
+  readStops,
+  removeUnused,
+  writeAngle,
+  writePatternColor,
+  writePatternTransform,
+  writeStops,
+  type GradientKind,
+  type Stop,
+} from "./paint.lib.ts";
+import {
+  collectColors,
+  describeSource,
+  normaliseValue,
+  resetProp,
+  resolveProp,
+  toHex,
+  writeProp,
+} from "./styleprop.lib.ts";
+
+export type PaintHost = {
+  elements: () => SVGElement[];
+  root: () => SVGSVGElement;
+  /** finished: false while a color is being chosen */
+  changed: (finished: boolean) => void;
+  warn: (message: string | null) => void;
+};
+
+export type PaintPanel = { render: () => void };
+
+type Paint = "fill" | "stroke";
+
+/** a pattern can be a whole drawing, a list of all its colors would push everything else out of the panel */
+const MAX_PATTERN_COLORS = 6;
+
+const SELECTS: Record<string, string[]> = {
+  "stroke-linecap": ["butt", "round", "square"],
+  "stroke-linejoin": ["miter", "round", "bevel"],
+  "fill-rule": ["nonzero", "evenodd"],
+};
+
+export function mountPaint(
+  host: HTMLElement,
+  { elements, root, changed, warn }: PaintHost,
+  config: Config,
+): PaintPanel {
+  host.classList.add("paint-panel");
+
+  /** value of the first element, and whether all of them have the same */
+  function common(name: string) {
+    const all = elements().map((e) => resolveProp(e, name));
+
+    const [first] = all;
+
+    const text = (p = first): string => p.declared ?? p.effective;
+
+    return { ...first, text: text(), mixed: all.some((p) => p.effective !== first.effective || text(p) !== text()) };
+  }
+
+  function write(name: string, value: string, finished = true): void {
+    const before = elements().map((e) =>
+      name === "fill" || name === "stroke" ? idFromUrl(e.getAttribute(name)) : null,
+    );
+
+    const warnings = elements()
+      .map((e) => writeProp(e, name, value).warning)
+      .filter((w) => w !== null);
+
+    warn(warnings[0] || null);
+
+    if (finished) {
+      before.forEach((id) => removeUnused(root(), id));
+    }
+
+    changed(finished);
+  }
+
+  const sourceOf = (name: string): string => {
+    const { source, mixed } = common(name);
+
+    const own = source.kind === "inline" || source.kind === "attribute";
+
+    return `<small data-testid="source-${name}">${mixed ? "different values" : escapeHtml(describeSource(source))}</small>${
+      own && !mixed
+        ? `<button type="button" class="paint-reset" data-reset="${name}" data-testid="reset-${name}" data-tip="Remove it from this element, the value comes back from its group, a rule or the default">reset</button>`
+        : ""
+    }`;
+  };
+
+  function swatch(text: string, name: Paint | "stop", current: string): string {
+    const special = text === "none" ? "swatch-none" : "";
+
+    const chosen =
+      text === current ||
+      (normaliseValue("fill", text) !== null &&
+        normaliseValue("fill", text) === normaliseValue("fill", current) &&
+        !/currentcolor/i.test(text + current));
+
+    return `<button type="button" class="swatch ${special} ${chosen ? "chosen" : ""}" data-color="${escapeHtml(text)}" data-for="${name}"
+      data-testid="swatch-${name}" aria-label="${escapeHtml(text)}" data-tip="${escapeHtml(text)}" style="--swatch: ${escapeHtml(text === "none" ? "transparent" : text === "currentColor" ? "var(--current-color)" : text)}">${
+        text === "currentColor" ? "c" : ""
+      }</button>`;
+  }
+
+  function palette(name: Paint | "stop", current: string): string {
+    const used = collectColors(root()).map((c) => c.text);
+
+    const fixed = config.color.palette.filter((c) => name !== "stop" || c !== "none");
+
+    const extra = fixed.filter(
+      (c) =>
+        !used.some((u) => normaliseValue("fill", u) === normaliseValue("fill", c)) || /^(none|currentcolor)$/i.test(c),
+    );
+
+    return `<div class="swatches" data-testid="palette-${name}">${used.map((c) => swatch(c, name, current)).join("")}<i></i>${extra
+      .map((c) => swatch(c, name, current))
+      .join("")}</div>`;
+  }
+
+  function colorRow(name: Paint): string {
+    const { text, mixed } = common(name);
+
+    const id = idFromUrl(text);
+
+    const gradient = id ? root().querySelector(`#${CSS.escape(id)}`) : null;
+
+    const kind = gradient?.localName;
+
+    return `
+      <fieldset data-testid="paint-${name}">
+        <legend>${name}</legend>
+        <div class="paint-row">
+          <input type="color" value="${toHex(text) || toHex(common(name).effective) || "#000000"}" data-pick="${name}" data-testid="pick-${name}" aria-label="${name} color" />
+          <input type="text" value="${escapeHtml(mixed ? "" : text)}" placeholder="${mixed ? "different" : ""}" data-text="${name}" data-testid="text-${name}" aria-label="${name}" spellcheck="false" />
+          ${sourceOf(name)}
+        </div>
+        ${palette(name, text)}
+        <div class="paint-row">
+          <select data-kind="${name}" data-testid="kind-${name}" aria-label="kind of ${name}">
+            <option value="plain">one color</option>
+            <option value="linearGradient" ${kind === "linearGradient" ? "selected" : ""}>linear gradient</option>
+            <option value="radialGradient" ${kind === "radialGradient" ? "selected" : ""}>radial gradient</option>
+            ${PATTERNS.map((p) => `<option value="${p}">pattern: ${p}</option>`).join("")}
+            ${kind && !/Gradient$/.test(kind) ? `<option value="other" selected>${kind === "pattern" ? `pattern #${escapeHtml(id || "")}` : `${kind}, edit in the source`}</option>` : ""}
+          </select>
+        </div>
+        ${gradient && /Gradient$/.test(gradient.localName) ? gradientRows(name, gradient) : ""}
+        ${gradient && kind === "pattern" ? patternRows(name, gradient) : ""}
+      </fieldset>`;
+  }
+
+  function patternRows(name: Paint, pattern: Element): string {
+    const { angle, scale } = readPatternTransform(pattern);
+
+    const colors = patternColors(pattern);
+
+    return `
+      <div class="gradient" data-testid="pattern-${name}">
+        <label class="paint-row">angle <input type="range" min="-180" max="180" step="5" value="${angle}" data-pattern="${name}.angle" data-testid="pattern-angle-${name}" /> <output>${angle}°</output></label>
+        <label class="paint-row">scale <input type="number" min="0" step="any" value="${formatNumber(scale, 4)}" data-pattern="${name}.scale" data-testid="pattern-scale-${name}" /></label>
+        ${colors
+          .slice(0, MAX_PATTERN_COLORS)
+          .map(
+            ({ text }, i) => `
+          <div class="paint-row">
+            <input type="color" value="${toHex(text) || "#000000"}" data-pattern="${name}.${i}" data-testid="pattern-pick-${name}" aria-label="color ${i + 1} of the pattern" />
+            <input type="text" value="${escapeHtml(text)}" data-pattern="${name}.${i}" data-testid="pattern-text-${name}" aria-label="color ${i + 1} of the pattern" spellcheck="false" />
+          </div>`,
+          )
+          .join("")}
+        ${colors.length > MAX_PATTERN_COLORS ? `<small>${colors.length - MAX_PATTERN_COLORS} more in the source</small>` : ""}
+      </div>`;
+  }
+
+  function gradientRows(name: Paint, gradient: Element): string {
+    const stops = readStops(gradient);
+
+    return `
+      <div class="gradient" data-testid="gradient-${name}">
+        ${
+          gradient.localName === "linearGradient"
+            ? `<label class="paint-row">angle <input type="range" min="-180" max="180" step="5" value="${readAngle(gradient)}" data-angle="${name}" data-testid="angle-${name}" /> <output>${readAngle(gradient)}°</output></label>`
+            : ""
+        }
+        ${stops
+          .map(
+            (s, i) => `
+          <div class="paint-row" data-testid="stop-${name}">
+            <input type="color" value="${toHex(s.color) || "#000000"}" data-stop="${name}.${i}.color" data-testid="stop-color" aria-label="color of the stop" />
+            <input type="range" min="0" max="1" step="0.01" value="${s.offset}" data-stop="${name}.${i}.offset" data-testid="stop-offset" aria-label="position of the stop" />
+            <input type="number" min="0" max="1" step="0.1" value="${s.opacity}" data-stop="${name}.${i}.opacity" aria-label="opacity of the stop" />
+            <button type="button" class="paint-reset" data-remove-stop="${name}.${i}" ${stops.length < 3 ? "disabled" : ""}>remove</button>
+          </div>`,
+          )
+          .join("")}
+        <button type="button" class="paint-reset" data-add-stop="${name}" data-testid="add-stop-${name}">add a color</button>
+      </div>`;
+  }
+
+  function strokeRows(): string {
+    const width = common("stroke-width");
+
+    const number = parseFloat(width.text) || 0;
+
+    const select = (name: string): string => {
+      const { effective } = common(name);
+
+      return `<label>${name.replace("stroke-line", "")} <select data-prop="${name}" data-testid="prop-${name}">${SELECTS[
+        name
+      ]
+        .map((v) => `<option ${v === effective ? "selected" : ""}>${v}</option>`)
+        .join("")}</select></label>`;
+    };
+
+    const dash = common("stroke-dasharray").text;
+
+    return `
+      <fieldset data-testid="stroke-details">
+        <legend>line</legend>
+        <div class="paint-row gcp-css gcp-small">
+          <div class="button-group widths">${config.stroke.widths
+            .map(
+              (w) =>
+                `<button type="button" class="${w === number ? "" : "secondary"}" data-width="${w}" data-testid="width-${w}">${w}</button>`,
+            )
+            .join("")}</div>
+        </div>
+        <div class="paint-row">
+          <label>width <input type="number" min="0" step="${config.stroke.widthStep}" value="${number}" data-prop="stroke-width" data-testid="prop-stroke-width" /></label>
+          ${sourceOf("stroke-width")}
+        </div>
+        <div class="paint-row">${select("stroke-linecap")}${select("stroke-linejoin")}
+          <label>miter <input type="number" min="1" step="1" value="${common("stroke-miterlimit").effective}" data-prop="stroke-miterlimit" data-testid="prop-stroke-miterlimit" /></label>
+        </div>
+        <div class="paint-row">
+          <label>dashes <input type="text" list="dash-presets" value="${dash === "none" ? "" : escapeHtml(dash)}" placeholder="none" data-prop="stroke-dasharray" data-testid="prop-stroke-dasharray" /></label>
+          <datalist id="dash-presets">${config.stroke.dashPresets
+            .filter(Boolean)
+            .map((d) => `<option>${d}</option>`)
+            .join("")}</datalist>
+          <label>offset <input type="number" step="any" value="${parseFloat(common("stroke-dashoffset").effective) || 0}" data-prop="stroke-dashoffset" data-testid="prop-stroke-dashoffset" /></label>
+        </div>
+      </fieldset>`;
+  }
+
+  function opacityRows(): string {
+    const range = (name: string): string =>
+      `<label class="paint-row">${name} <input type="range" min="0" max="1" step="0.01" value="${common(name).effective}" data-prop="${name}" data-testid="prop-${name}" /></label>`;
+
+    const { effective } = common("fill-rule");
+
+    return `
+      <fieldset>
+        <legend>transparency</legend>
+        ${range("opacity")}${range("fill-opacity")}${range("stroke-opacity")}
+        <label class="paint-row">holes <select data-prop="fill-rule" data-testid="prop-fill-rule">${SELECTS["fill-rule"]
+          .map((v) => `<option ${v === effective ? "selected" : ""}>${v}</option>`)
+          .join("")}</select></label>
+      </fieldset>`;
+  }
+
+  function render(): void {
+    // the control used now must not be replaced under the hand
+    if (host.contains(document.activeElement) && busy) {
+      return;
+    }
+
+    host.hidden = elements().length === 0;
+
+    if (host.hidden) {
+      host.replaceChildren();
+
+      return;
+    }
+
+    host.innerHTML = colorRow("fill") + colorRow("stroke") + strokeRows() + opacityRows();
+  }
+
+  let busy = false;
+
+  /** kind of paint: one color, or a new gradient or pattern beginning with the current color */
+  function setKind(name: Paint, kind: string): void {
+    const current = common(name);
+
+    const old = idFromUrl(current.text);
+
+    const previous = old ? root().querySelector(`#${CSS.escape(old)}`) : null;
+
+    const oldStops = previous ? readStops(previous) : [];
+
+    const oldColor = oldStops[0]?.color || (previous && patternColors(previous)[0]?.text);
+
+    if (kind === "plain") {
+      write(name, oldColor || "#000000");
+
+      return;
+    }
+
+    const color = oldColor || toHex(current.text) || toHex(current.effective) || "#000000";
+
+    if (PATTERNS.includes(kind)) {
+      const { width, height } = root().viewBox.baseVal || {};
+
+      // about a dozen of tiles in the whole drawing
+      const size = Number(formatNumber((Math.min(width, height) || 100) / 12, 1)) || 1;
+
+      write(name, `url(#${createPattern(root(), kind, color, size).id})`);
+
+      return;
+    }
+
+    const stops =
+      oldStops.length > 0
+        ? oldStops
+        : [
+            { offset: 0, color, opacity: 1 },
+            { offset: 1, color: "#ffffff", opacity: 1 },
+          ];
+
+    const gradient = createGradient(root(), kind as GradientKind, stops);
+
+    write(name, `url(#${gradient.id})`);
+  }
+
+  function editGradient(
+    name: Paint,
+    change: (gradient: Element, stops: Stop[]) => Stop[] | void,
+    finished: boolean,
+  ): void {
+    const [element] = elements();
+
+    const id = idFromUrl(common(name).text);
+
+    // all selected elements keep one gradient, others which use it are not affected
+    const selected = elements();
+
+    const definition =
+      id &&
+      (selected.length > 1
+        ? root().querySelector(`#${CSS.escape(id)}`)
+        : ownDefinition(root(), element, id, (copy) => writeProp(element, name, `url(#${copy})`)));
+
+    if (definition) {
+      const stops = change(definition, readStops(definition));
+
+      if (stops) {
+        writeStops(definition, stops);
+      }
+
+      changed(finished);
+    }
+  }
+
+  /** key: angle, scale or the number of a color */
+  function editPattern(pattern: Element, key: string, value: string): void {
+    const place = readPatternTransform(pattern);
+
+    if (key === "angle") {
+      writePatternTransform(pattern, { ...place, angle: Number(value) });
+    } else if (key === "scale") {
+      writePatternTransform(pattern, { ...place, scale: Number(value) || place.scale });
+    } else {
+      const text = value.trim() || "none";
+
+      const color = patternColors(pattern)[Number(key)];
+
+      if (color && normaliseValue("fill", text) !== null) {
+        writePatternColor(color, text);
+      } else {
+        warn(`"${text}" is not a color`);
+      }
+    }
+  }
+
+  function apply(target: HTMLElement, finished: boolean): void {
+    const { pick, text, prop, stop, angle, kind, pattern } = target.dataset;
+
+    const { value } = target as HTMLInputElement;
+
+    if (pick) {
+      write(pick, value, finished);
+    } else if (text && finished) {
+      write(text, value.trim() || "none");
+    } else if (kind && finished) {
+      setKind(kind as Paint, value);
+    } else if (angle) {
+      editGradient(angle as Paint, (gradient) => writeAngle(gradient, Number(value)), finished);
+    } else if (pattern) {
+      const [name, key] = pattern.split(".");
+
+      editGradient(name as Paint, (definition) => editPattern(definition, key, value), finished);
+    } else if (stop) {
+      const [name, i, key] = stop.split(".");
+
+      editGradient(
+        name as Paint,
+        (_, stops) =>
+          stops.map((s, k) => (k === Number(i) ? { ...s, [key]: key === "color" ? value : Number(value) } : s)),
+        finished,
+      );
+    } else if (prop) {
+      if (value === "" && prop === "stroke-dasharray") {
+        write(prop, "none", finished);
+      } else if (value !== "") {
+        write(prop, value, finished);
+      }
+    }
+  }
+
+  host.addEventListener("input", (event) => {
+    const target = event.target as HTMLInputElement;
+
+    if (target.type === "color" || target.type === "range") {
+      busy = true;
+
+      apply(target, false);
+    }
+  });
+
+  host.addEventListener("change", (event) => {
+    busy = false;
+
+    apply(event.target as HTMLElement, true);
+
+    render();
+  });
+
+  host.addEventListener("click", (event) => {
+    const button = (event.target as Element).closest<HTMLElement>("button");
+
+    if (!button) {
+      return;
+    }
+
+    const { color, for: name, width, reset, addStop, removeStop } = button.dataset;
+
+    if (color && name) {
+      write(name, color);
+    } else if (width) {
+      write("stroke-width", width);
+    } else if (reset) {
+      const ids = elements().map((e) => idFromUrl(e.getAttribute(reset)));
+
+      elements().forEach((e) => resetProp(e, reset));
+
+      ids.forEach((id) => removeUnused(root(), id));
+
+      changed(true);
+    } else if (addStop) {
+      editGradient(
+        addStop as Paint,
+        (_, stops) => {
+          const last = stops[stops.length - 1];
+
+          return [...stops.slice(0, -1), { ...last, offset: (last.offset + (stops.at(-2)?.offset || 0)) / 2 }, last];
+        },
+        true,
+      );
+    } else if (removeStop) {
+      const [paint, i] = removeStop.split(".");
+
+      editGradient(paint as Paint, (_, stops) => stops.filter((__, k) => k !== Number(i)), true);
+    } else {
+      return;
+    }
+
+    render();
+  });
+
+  render();
+
+  return { render };
+}

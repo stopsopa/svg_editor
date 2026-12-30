@@ -15,10 +15,13 @@
  * Usage (normally started by dev.sh which also restarts it when it dies):
  *
  *   node server.ts
- *     serves on http://localhost:4455
+ *     serves on http://localhost:4439
  *
  *   PORT=8080 HOST=0.0.0.0 node server.ts
  *     serves on port 8080 on all interfaces
+ *
+ *   ROOT=_site node server.ts
+ *     serves the assembled site, exactly what is published
  *
  *   node --watch server.ts --svg_editor_dev_server
  *     any extra argument is ignored by the server, dev.sh uses it as a marker
@@ -28,9 +31,10 @@ import http from "node:http";
 import fs from "node:fs/promises";
 import path from "node:path";
 
-const root = import.meta.dirname;
+// ROOT=_site serves the assembled site instead of the project (used by e2e in the pipeline)
+const root = path.resolve(import.meta.dirname, process.env.ROOT || ".");
 
-const port = Number(process.env.PORT || 4455);
+const port = Number(process.env.PORT || 4439);
 
 const host = process.env.HOST || "localhost";
 

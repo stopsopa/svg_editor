@@ -49,6 +49,7 @@ Status legend: `[ ]` todo, `[x]` done. Phases are ordered; each phase is shippab
      ```
 
      Why split: the difficult part is the calculation, and that part can then be tested without a browser — `node --test` calls `moveHandle` with numbers and checks numbers, thousands of random cases in a second. Only the thin "hands" part needs slow browser tests (does a drag reach the function, is the dot drawn where the result says). Mixed together, every rule of every node type could be tested only by a robot dragging the mouse in a real browser.
+
    - **Browser-only libs:** `document` and `sanitize` have no pure core at all (they need `DOMParser`, `XMLSerializer`, DOMPurify, idiomorph). They are tested **only by e2e** in a real browser. No DOM emulation in node (no `linkedom` / `jsdom`) — emulated DOM would test the emulator, not the behaviour that matters.
 4. **`index.ts` is only glue (decided)**: the central, final script of the editor. It loads the `*.lib.ts` modules that were each built and tested on their own case study and wires them into the final solution; it owns no geometry or editing logic of its own. Anything complicated found growing inside `index.ts` is moved out into a lib with its own tests.
 5. **Live DOM tree on the canvas is the working truth; ace text is its projection.** Ace always presents the final SVG. Canvas edits mutate the tree and are serialised to ace; text edits (rare) are morphed into the tree (see "Sync" below). The serialised string feeds undo history and URL.
@@ -93,15 +94,15 @@ Case study `document.html`: ace on the left, live tree on the right, counter of 
 
 ## 2. Tooling
 
-| Concern        | Tool                                                                                         |
-| -------------- | -------------------------------------------------------------------------------------------- |
-| package manger | pnpm (lock already present)                                                                  |
-| transpile      | `tsc` (emit next to source, `--watch` for dev) — one tool for emit and typecheck (decided). Sources import with `.ts` extension, `rewriteRelativeImportExtensions` (TypeScript ≥ 5.7) turns them into `.js` in the output |
-| npm packages in browser | **no bundler, no esbuild, no conversion step (decided)** — the browser loads the files the packages already ship, straight from `node_modules`, mapped by `<script type="importmap">` (see "Third-party packages" below) |
-| static server  | tiny `server.ts` on native `node:http` (no dependency), serves project root                  |
-| formatting     | prettier (configured via `prettier` skill)                                                   |
-| unit tests     | `node --test` + `node:assert`, files `*.test.ts`                                             |
-| e2e tests      | Playwright (`@playwright/test`), files `*.e2e.ts`, selectors only by `data-testid` (see §8.1) |
+| Concern                 | Tool                                                                                                                                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| package manger          | pnpm (lock already present)                                                                                                                                                                                               |
+| transpile               | `tsc` (emit next to source, `--watch` for dev) — one tool for emit and typecheck (decided). Sources import with `.ts` extension, `rewriteRelativeImportExtensions` (TypeScript ≥ 5.7) turns them into `.js` in the output |
+| npm packages in browser | **no bundler, no esbuild, no conversion step (decided)** — the browser loads the files the packages already ship, straight from `node_modules`, mapped by `<script type="importmap">` (see "Third-party packages" below)  |
+| static server           | tiny `server.ts` on native `node:http` (no dependency), serves project root                                                                                                                                               |
+| formatting              | prettier (configured via `prettier` skill)                                                                                                                                                                                |
+| unit tests              | `node --test` + `node:assert`, files `*.test.ts`                                                                                                                                                                          |
+| e2e tests               | Playwright (`@playwright/test`), files `*.e2e.ts`, selectors only by `data-testid` (see §8.1)                                                                                                                             |
 
 `tsconfig.json` essentials: `target es2022`, `module esnext`, `moduleResolution bundler`, `strict`, `allowImportingTsExtensions` + `rewriteRelativeImportExtensions`, `erasableSyntaxOnly`, `verbatimModuleSyntax`, exclude `node_modules`, `__linked`.
 
@@ -109,12 +110,12 @@ Case study `document.html`: ace on the left, live tree on the right, counter of 
 
 `tsc` turns our `.ts` into `.js` and that is the whole build. It does not touch npm packages, so they have to be loadable by the browser as they are:
 
-| package     | what it ships                                      | how the browser gets it                                                                                             |
-| ----------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `dompurify` | ready ESM file, no dependencies                    | importmap: `"dompurify"` → `./node_modules/dompurify/dist/purify.es.mjs`                                              |
-| `idiomorph` | ready ESM file, no dependencies                    | importmap: `"idiomorph"` → `./node_modules/idiomorph/dist/idiomorph.esm.js`                                           |
-| `lz-string` | **no ESM at all** — only a classic script (checked in the installed 1.5.0: `main: libs/lz-string.js`, nothing else) | classic `<script src="./node_modules/lz-string/libs/lz-string.min.js">` before the module scripts; it defines global `LZString` |
-| `ace-builds` (ace editor) | ready classic scripts, no ESM needed | classic `<script src="./node_modules/ace-builds/src-min-noconflict/ace.js">`; exact files and wiring per `ace-editor-web-component` skill, paths confirmed when installed |
+| package                   | what it ships                                                                                                       | how the browser gets it                                                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dompurify`               | ready ESM file, no dependencies                                                                                     | importmap: `"dompurify"` → `./node_modules/dompurify/dist/purify.es.mjs`                                                                                                  |
+| `idiomorph`               | ready ESM file, no dependencies                                                                                     | importmap: `"idiomorph"` → `./node_modules/idiomorph/dist/idiomorph.esm.js`                                                                                               |
+| `lz-string`               | **no ESM at all** — only a classic script (checked in the installed 1.5.0: `main: libs/lz-string.js`, nothing else) | classic `<script src="./node_modules/lz-string/libs/lz-string.min.js">` before the module scripts; it defines global `LZString`                                           |
+| `ace-builds` (ace editor) | ready classic scripts, no ESM needed                                                                                | classic `<script src="./node_modules/ace-builds/src-min-noconflict/ace.js">`; exact files and wiring per `ace-editor-web-component` skill, paths confirmed when installed |
 
 - our code writes `import DOMPurify from "dompurify"`; `tsc` leaves that line as it is, the importmap tells the browser which file it means; node (tests, typecheck) resolves the same import from `node_modules` by itself
 - `lz-string` cannot be imported in the browser, so nothing imports it: `urlstate.lib.ts` receives `compress` / `decompress` functions as an argument. The page script passes `globalThis.LZString` (typed with `import type` from the package), the node test passes the package imported the node way. The lib stays pure and does not know where the functions came from
@@ -132,10 +133,10 @@ Case study `document.html`: ace on the left, live tree on the right, counter of 
 
 Two config files, because typecheck covers everything but only browser code may be emitted:
 
-| file                  | used by               | covers                                                                                   | emits |
-| --------------------- | --------------------- | ---------------------------------------------------------------------------------------- | ----- |
-| `tsconfig.json`       | `xx type`, editor     | whole codebase: browser code, `*.test.ts`, `*.e2e.ts`, `server.ts`, `playwright.config.ts`, `xx.ts` | no (`noEmit`) |
-| `tsconfig.build.json` | `xx build`, `xx dev`  | extends the above; only browser code (pages + `*.lib.ts` + `casestudies.ts` + `common.ts`); excludes tests, e2e and node scripts | yes, `.js` next to source |
+| file                  | used by              | covers                                                                                                                           | emits                     |
+| --------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `tsconfig.json`       | `xx type`, editor    | whole codebase: browser code, `*.test.ts`, `*.e2e.ts`, `server.ts`, `playwright.config.ts`, `xx.ts`                              | no (`noEmit`)             |
+| `tsconfig.build.json` | `xx build`, `xx dev` | extends the above; only browser code (pages + `*.lib.ts` + `casestudies.ts` + `common.ts`); excludes tests, e2e and node scripts | yes, `.js` next to source |
 
 Limits of `rewriteRelativeImportExtensions` to respect (kept as rules, first P1 task is a smoke test proving the setup end to end: one `.ts` importing another `.ts`, a third-party package through the importmap, `LZString` from the classic script and `config.json`, built, loaded in browser, and the same lib imported by a `node --test`):
 
@@ -145,18 +146,18 @@ Limits of `rewriteRelativeImportExtensions` to respect (kept as rules, first P1 
 
 ### xx commands (registered via `xx` skill)
 
-| command       | does                                                              |
-| ------------- | ----------------------------------------------------------------- |
-| `xx dev`      | not one command: two long-running scripts, each in its own terminal tab — `/bin/bash dev.sh` (server) and `/bin/bash transpilation.sh` (typescript watch), see "Local development" below |
-| `xx build`    | `tsc -p tsconfig.build.json`: transpile all browser `*.ts` → `*.js` (esm) next to sources — nothing else |
-| `xx type`     | `tsc --noEmit` over entire codebase                                |
-| `xx test`     | `node --test` all `*.test.ts`                                      |
-| `xx e2e`      | Playwright, all `*.e2e.ts`, headed locally (see §8.1)              |
-| `xx site:list` | dry run: prints the list of files that would be deployed, nothing is copied |
-| `xx site`     | assembles `_site/` exactly as the pipeline does (needs `xx build` first) |
-| `xx style:check` | prettier `--check .`                                            |
-| `xx style:fix`   | prettier `--write .`                                            |
-| `xx style:list`  | prettier `--list-different .`                                   |
+| command          | does                                                                                                                                                                                     |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `xx dev`         | not one command: two long-running scripts, each in its own terminal tab — `/bin/bash dev.sh` (server) and `/bin/bash transpilation.sh` (typescript watch), see "Local development" below |
+| `xx build`       | `tsc -p tsconfig.build.json`: transpile all browser `*.ts` → `*.js` (esm) next to sources — nothing else                                                                                 |
+| `xx type`        | `tsc --noEmit` over entire codebase                                                                                                                                                      |
+| `xx test`        | `node --test` all `*.test.ts`                                                                                                                                                            |
+| `xx e2e`         | Playwright, all `*.e2e.ts`, headed locally (see §8.1)                                                                                                                                    |
+| `xx site:list`   | dry run: prints the list of files that would be deployed, nothing is copied                                                                                                              |
+| `xx site`        | assembles `_site/` exactly as the pipeline does (needs `xx build` first)                                                                                                                 |
+| `xx style:check` | prettier `--check .`                                                                                                                                                                     |
+| `xx style:fix`   | prettier `--write .`                                                                                                                                                                     |
+| `xx style:list`  | prettier `--list-different .`                                                                                                                                                            |
 
 Names and command bodies come from `prettier` skill (config `prettier.config.ts`, needs `"type": "module"` in `package.json`, plus `.prettierignore`).
 
@@ -166,15 +167,15 @@ While working, two things run all the time, each in its own terminal tab:
 
 ```sh
 /bin/bash transpilation.sh    # typescript in watch mode: every saved [file].ts → [file].js
-/bin/bash dev.sh              # static server: http://localhost:4455  (PORT=8080 /bin/bash dev.sh for another port)
+/bin/bash dev.sh              # static server: http://localhost:4439  (PORT=8080 /bin/bash dev.sh for another port)
 ```
 
 Both are **supervisors**, built on the trick from `dev.server.watch.sh` of the telazekah project: an endless loop that starts the process, waits for it, and starts it again when it ends — plus a **marker in the command line** of the process, by which leftovers of earlier runs are found (`pkill -f`) and killed before every start. So a watcher that crashes does not leave pages silently running old `*.js`, and a dead server comes back by itself.
 
-| script             | supervises                                          | marker in the command line                                                              |
-| ------------------ | --------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `transpilation.sh` | `tsc -p <abs path>/tsconfig.build.json --watch`      | the absolute path of `tsconfig.build.json` (`tsc` refuses unknown arguments, so no custom flag; the path is unique per project and is passed on to the native compiler process too) |
-| `dev.sh`           | `node --watch server.ts --svg_editor_dev_server_watch_sh_<port>` | that extra `--…` argument (ignored by the server)                             |
+| script             | supervises                                                       | marker in the command line                                                                                                                                                          |
+| ------------------ | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `transpilation.sh` | `tsc -p <abs path>/tsconfig.build.json --watch`                  | the absolute path of `tsconfig.build.json` (`tsc` refuses unknown arguments, so no custom flag; the path is unique per project and is passed on to the native compiler process too) |
+| `dev.sh`           | `node --watch server.ts --svg_editor_dev_server_watch_sh_<port>` | that extra `--…` argument (ignored by the server)                                                                                                                                   |
 
 - both check node version against `.nvmrc` first and stop with a message when it differs
 - `dev.sh` refuses to start when the port is taken by a foreign process (it never kills what it did not start)
@@ -260,11 +261,11 @@ Run `github-actions-fix` skill on the workflow right after writing it.
 
 ## 3. Pages
 
-| page          | role                                                                        |
-| ------------- | --------------------------------------------------------------------------- |
-| `index.html`  | main editor                                                                 |
+| page             | role                                                                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`     | main editor                                                                                                                                         |
 | `dashboard.html` | one place aggregating everything: main editor on top, then a card for every case study (replaces the earlier idea of a plain `list.html`), see §3.1 |
-| `[tool].html` | case studies, see module list below                                          |
+| `[tool].html`    | case studies, see module list below                                                                                                                 |
 
 Shared on every page:
 
@@ -364,27 +365,27 @@ type CaseStudy = {
 
 Tables below are grouped by subject; the **build order is in §9** (vertical slices). Each module is finished (lib + tests, and for case studies also page + demo animation + e2e) before next starts.
 
-| kind                                                      | modules                                                                                                                                              |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **lib-only** (`.lib.ts` + `.lib.test.ts`, no page)        | `geometry`, `history`, `urlstate`                                                                                                                    |
+| kind                                                            | modules                                                                                                                                                                                                                                                                                                       |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **lib-only** (`.lib.ts` + `.lib.test.ts`, no page)              | `geometry`, `history`, `urlstate`                                                                                                                                                                                                                                                                             |
 | **case study** (lib + page + demo + tests, on `dashboard.html`) | `sanitize`, `pathdata`, `document`, `coords`, `overlay`, `shortcuts`, `viewport`, `problems`, `bezier`, `pen`, `shapes`, `selection`, `tree`, `fileio`, `transform`, `clipboard`, `styleprop`, `color`, `style`, `paint`, `text`, `filter`, `opaque`, `pathops`, `intersect`, `boolean`, `offset`, `clipmask` |
 
 A lib-only module is still shown working — inside the case study that uses it (`geometry` in `bezier` / `pathops`, `history` and `urlstate` in `document`). If one of them grows something worth looking at on its own, it gets a page then.
 
 ### Foundation
 
-| module      | responsibility                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------------------ |
-| `sanitize`  | security gate: every SVG entering the page goes through it before touching the live DOM; built on **DOMPurify** (see §4.1) |
-| `pathdata`  | parse/serialise `d` attribute; all commands `M L H V C S Q T A Z`, relative + absolute; **keeps every segment as written**, edits rewrite only the touched segments (see §4.2) |
-| `geometry`  | points, vectors, matrices, bbox, distance to segment, nearest point on cubic, split cubic at `t` (de Casteljau), arc → cubic, flatten curve → polyline with tolerance, number precision (§4.7). Lib-only |
-| `document`  | owns the live tree (the truth): text → `sanitize` → morph into live tree (`idiomorph`), live tree → text (`XMLSerializer`), echo guard by `origin`, change events for history / URL (see §1 "Sync") |
-| `history`   | **the only undo/redo of the document**, shared by canvas and ace (see §4.3); stack of snapshots, grouping of drag into one step, size limit |
+| module      | responsibility                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sanitize`  | security gate: every SVG entering the page goes through it before touching the live DOM; built on **DOMPurify** (see §4.1)                                                                                                                                                                                                                                                                                                                                                    |
+| `pathdata`  | parse/serialise `d` attribute; all commands `M L H V C S Q T A Z`, relative + absolute; **keeps every segment as written**, edits rewrite only the touched segments (see §4.2)                                                                                                                                                                                                                                                                                                |
+| `geometry`  | points, vectors, matrices, bbox, distance to segment, nearest point on cubic, split cubic at `t` (de Casteljau), arc → cubic, flatten curve → polyline with tolerance, number precision (§4.7). Lib-only                                                                                                                                                                                                                                                                      |
+| `document`  | owns the live tree (the truth): text → `sanitize` → morph into live tree (`idiomorph`), live tree → text (`XMLSerializer`), echo guard by `origin`, change events for history / URL (see §1 "Sync")                                                                                                                                                                                                                                                                           |
+| `history`   | **the only undo/redo of the document**, shared by canvas and ace (see §4.3); stack of snapshots, grouping of drag into one step, size limit                                                                                                                                                                                                                                                                                                                                   |
 | `urlstate`  | svg ⇄ URL via `queryparams-vanilla` + `lz-string` `compressToEncodedURIComponent`; debounced write; load on start. **Payload stays in query param `?svg=`** (decided: editor is for simple icons, ~8 KB request-line limit of GitHub Pages is enough, no hash / localStorage fallback). Toolbar shows live URL length; warning via `alert-webcomponent` when it passes `url.warnLength` from `config.json` (default 6000), because above ~8000 the link stops opening (`414`) |
-| `shortcuts` | central registry `{id, description, explanation, context, overridesBrowser, run}` + keys from `config.json`; handles the keyboard and renders the Shortcuts tab from the same list; context and focus rules, browser overrides, clipboard through `copy` / `cut` / `paste` events (see §6) |
-| `coords`    | screen ⇄ element-local coordinate conversion through the full transform chain; used by every tool that draws handles or reads the mouse (see §4.4) |
-| `overlay`   | separate layer over the artwork, in screen pixels, where all editor graphics live (handles, selection, border, guides); owns pointer handling and redraw (see §4.6) |
-| `viewport`  | **document frame** (where the drawing area is: `viewBox` → `width`/`height` → content; editing of those attributes — part of the SVG) and **view** (zoom / pan through host `viewBox`, never CSS `transform`; grid, background, snapping — editor only, never saved), kept strictly apart (see §4.9); conversion itself delegated to `coords` |
+| `shortcuts` | central registry `{id, description, explanation, context, overridesBrowser, run}` + keys from `config.json`; handles the keyboard and renders the Shortcuts tab from the same list; context and focus rules, browser overrides, clipboard through `copy` / `cut` / `paste` events (see §6)                                                                                                                                                                                    |
+| `coords`    | screen ⇄ element-local coordinate conversion through the full transform chain; used by every tool that draws handles or reads the mouse (see §4.4)                                                                                                                                                                                                                                                                                                                            |
+| `overlay`   | separate layer over the artwork, in screen pixels, where all editor graphics live (handles, selection, border, guides); owns pointer handling and redraw (see §4.6)                                                                                                                                                                                                                                                                                                           |
+| `viewport`  | **document frame** (where the drawing area is: `viewBox` → `width`/`height` → content; editing of those attributes — part of the SVG) and **view** (zoom / pan through host `viewBox`, never CSS `transform`; grid, background, snapping — editor only, never saved), kept strictly apart (see §4.9); conversion itself delegated to `coords`                                                                                                                                 |
 
 ### 4.1 Sanitisation (`sanitize.lib.ts`, `sanitize.html`, `sanitize.ts`, `sanitize.e2e.ts`)
 
@@ -454,10 +455,10 @@ Only the two segments around the moved anchor changed; arc and the rest are unto
 
 **Model — two views of one path**
 
-| view           | content                                                                                      | used for                                   |
-| -------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| source segments | each segment as written: command letter, relative / absolute, raw number tokens, its text range in `d` | serialising, deciding what to rewrite, demo highlighting |
-| normalised view | derived, absolute, only `M L C Z` (+ arcs kept as arcs), every segment linked back to its source segment | drawing, hit testing, anchors and handles for `bezier` |
+| view            | content                                                                                                  | used for                                                 |
+| --------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| source segments | each segment as written: command letter, relative / absolute, raw number tokens, its text range in `d`   | serialising, deciding what to rewrite, demo highlighting |
+| normalised view | derived, absolute, only `M L C Z` (+ arcs kept as arcs), every segment linked back to its source segment | drawing, hit testing, anchors and handles for `bezier`   |
 
 **Edit rules**
 
@@ -524,16 +525,16 @@ Every shape lives in two worlds: **local coordinates** (numbers in the file, the
 
 **Errors when the two worlds are mixed** (each one gets its own demo and its own test, see below):
 
-| id  | error                          | example                                                                                         |
-| --- | ------------------------------ | ----------------------------------------------------------------------------------------------- |
-| E1  | handles in the wrong place     | anchor dot drawn at 10,10 while the line end is visible at 120,70                               |
-| E2  | drag by the wrong distance     | mouse moves 30px, editor writes `+30`, group doubles it, point jumps 60px away from the cursor  |
-| E3  | drag in the wrong direction    | under `rotate(90)` dragging right moves the point down                                          |
-| E4  | hit test never matches         | click at screen 120,70 compared to local 10,10 — anchor cannot be picked                        |
-| E5  | wrong snap angle               | 45° snapped in local space of a skewed / unevenly scaled group is not 45° on screen             |
-| E6  | zero scale                     | `scale(0)` has no inverse — conversion gives `NaN`, which would be written into `d`              |
-| E7  | float noise                    | inverse returns `24.999999999`, written as is into `d`                                           |
-| E8  | element not rendered           | shape inside `<defs>` / `<clipPath>` / `display:none` has no screen position                     |
+| id  | error                       | example                                                                                        |
+| --- | --------------------------- | ---------------------------------------------------------------------------------------------- |
+| E1  | handles in the wrong place  | anchor dot drawn at 10,10 while the line end is visible at 120,70                              |
+| E2  | drag by the wrong distance  | mouse moves 30px, editor writes `+30`, group doubles it, point jumps 60px away from the cursor |
+| E3  | drag in the wrong direction | under `rotate(90)` dragging right moves the point down                                         |
+| E4  | hit test never matches      | click at screen 120,70 compared to local 10,10 — anchor cannot be picked                       |
+| E5  | wrong snap angle            | 45° snapped in local space of a skewed / unevenly scaled group is not 45° on screen            |
+| E6  | zero scale                  | `scale(0)` has no inverse — conversion gives `NaN`, which would be written into `d`            |
+| E7  | float noise                 | inverse returns `24.999999999`, written as is into `d`                                         |
+| E8  | element not rendered        | shape inside `<defs>` / `<clipPath>` / `display:none` has no screen position                   |
 
 **Solution.** Browser already knows the whole chain (viewBox + zoom + all parent groups + own transform) and gives it as `element.getScreenCTM()`. Local → screen = multiply by it; screen → local = multiply by its inverse. Transforms are affine, so conversion is exact, and collinear / mirrored handles stay collinear / mirrored.
 
@@ -614,16 +615,16 @@ The second group is the **overlay** — a sheet of glass over the drawing on whi
 
 **Errors when editor graphics are drawn inside the user's `<svg>`** (the shortcut this module exists to avoid):
 
-| id  | what goes wrong                    | why                                                                                                                          |
-| --- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| O1  | editor graphics leak into the file | live tree is the truth and gets serialised → anchor dots appear in ace, URL, history, copied SVG                              |
-| O2  | text edit wipes the handles        | morph makes the live tree equal to the text; dots are not in the text, so morph deletes them                                  |
-| O3  | handles change size with zoom      | inside the artwork 1 unit follows zoom: at 10× dots are blobs covering the shape, at 0.25× too small to see or grab            |
-| O4  | handles get deformed               | inside a group with uneven scale or skew, round dots become ellipses                                                          |
-| O5  | handles hidden                     | shapes later in the file cover them; `clip-path` / `mask` / `opacity` on a parent group hides them                            |
-| O6  | user's styles repaint editor       | `<style>path { fill: red }</style>` inside the user's SVG applies to handle shapes too                                        |
-| O7  | drag stops at the edge             | with plain mouse events, leaving the canvas during a drag loses the drag; touch / pen do not work                              |
-| O8  | hit area too small                 | a 1px line or tiny dot must be hit exactly; no tolerance zone independent of what is drawn                                    |
+| id  | what goes wrong                         | why                                                                                                                         |
+| --- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| O1  | editor graphics leak into the file      | live tree is the truth and gets serialised → anchor dots appear in ace, URL, history, copied SVG                            |
+| O2  | text edit wipes the handles             | morph makes the live tree equal to the text; dots are not in the text, so morph deletes them                                |
+| O3  | handles change size with zoom           | inside the artwork 1 unit follows zoom: at 10× dots are blobs covering the shape, at 0.25× too small to see or grab         |
+| O4  | handles get deformed                    | inside a group with uneven scale or skew, round dots become ellipses                                                        |
+| O5  | handles hidden                          | shapes later in the file cover them; `clip-path` / `mask` / `opacity` on a parent group hides them                          |
+| O6  | user's styles repaint editor            | `<style>path { fill: red }</style>` inside the user's SVG applies to handle shapes too                                      |
+| O7  | drag stops at the edge                  | with plain mouse events, leaving the canvas during a drag loses the drag; touch / pen do not work                           |
+| O8  | hit area too small                      | a 1px line or tiny dot must be hit exactly; no tolerance zone independent of what is drawn                                  |
 | O9  | **drift** (risk of the solution itself) | overlay does not move by itself: artwork moved (zoom, pan, resize) and overlay not redrawn → handles sit in the wrong place |
 
 **Solution — separate layer, stacked exactly over the artwork, living in screen pixels**
@@ -705,13 +706,13 @@ function formatNumber(value: number, decimals: number): string; // rounds, trims
 
 Rounding step must be at most `1 / stepsPerPx` of a screen pixel: `decimals = clamp(ceil(log10(stepsPerPx / unitsPerPx)), 0, max)`.
 
-| situation                                              | units per px | decimals written |
-| ------------------------------------------------------ | ------------ | ---------------- |
-| `viewBox` 640 wide shown 640px wide                    | 1            | 1                |
-| same, zoomed in 8×                                     | 0.125        | 2                |
-| 24-unit icon shown 480px wide                          | 0.05         | 3                |
-| same icon, path inside `scale(0.01)` group             | 5            | 1                |
-| 24-unit icon zoomed in 50×                             | 0.001        | 3 (capped by `max`) |
+| situation                                  | units per px | decimals written    |
+| ------------------------------------------ | ------------ | ------------------- |
+| `viewBox` 640 wide shown 640px wide        | 1            | 1                   |
+| same, zoomed in 8×                         | 0.125        | 2                   |
+| 24-unit icon shown 480px wide              | 0.05         | 3                   |
+| same icon, path inside `scale(0.01)` group | 5            | 1                   |
+| 24-unit icon zoomed in 50×                 | 0.001        | 3 (capped by `max`) |
 
 - `unitsPerPx` comes from the element's own matrix, so a path inside a scaled group gets precision fitting that group, not the document.
 - `precision.max` in `config.json` is only the **upper bound**; `precision.stepsPerPx` says how fine relative to a pixel (default 10 = a tenth of a pixel).
@@ -753,13 +754,13 @@ Nothing at all = default (`fill` black, `stroke` none, `stroke-width` 1). When s
 
 **Errors of an editor that reads and writes only the attribute**
 
-| id  | what goes wrong                    | example                                                                                                                                  |
-| --- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| S1  | panel shows the wrong value        | shape inside `<g fill="red">` has no `fill` attribute → panel says "black / none" while the shape is visibly red                          |
-| S2  | change has no effect               | shape has `style="fill: blue"`; editor writes `fill="green"`; inline style is stronger → shape stays blue, file now has both              |
-| S3  | change hits other shapes           | colour comes from `.warn` rule or parent `<g>`; editing it at the source recolours every other shape using that class / group             |
-| S4  | `currentColor` shown as a colour   | browser resolves it to the text colour of the editor page → picker shows grey, saving writes `#333` and destroys `currentColor`           |
-| S5  | palette of used colours incomplete | built from attributes only, misses colours in `style=""`, `<style>` rules and gradient stops                                              |
+| id  | what goes wrong                    | example                                                                                                                                    |
+| --- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| S1  | panel shows the wrong value        | shape inside `<g fill="red">` has no `fill` attribute → panel says "black / none" while the shape is visibly red                           |
+| S2  | change has no effect               | shape has `style="fill: blue"`; editor writes `fill="green"`; inline style is stronger → shape stays blue, file now has both               |
+| S3  | change hits other shapes           | colour comes from `.warn` rule or parent `<g>`; editing it at the source recolours every other shape using that class / group              |
+| S4  | `currentColor` shown as a colour   | browser resolves it to the text colour of the editor page → picker shows grey, saving writes `#333` and destroys `currentColor`            |
+| S5  | palette of used colours incomplete | built from attributes only, misses colours in `style=""`, `<style>` rules and gradient stops                                               |
 | S6  | notation rewritten                 | browser reports `rgb(255, 0, 0)`; writing that back replaces the user's `red` / `#f00`, and `red` and `#f00` look like two palette entries |
 
 **Solution — two questions, one write policy**
@@ -822,21 +823,21 @@ function collectColors(root: SVGSVGElement): PaletteEntry[]; // for `color` modu
 
 Two different things are loosely called "canvas". They are kept apart everywhere — in code, in the panel, on screen:
 
-|                    | **Document frame**                                                        | **View**                                                                                   |
-| ------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| what it is         | the drawing area the SVG itself declares                                  | how the editor shows that drawing to you right now                                         |
-| made of            | `viewBox`, `width`, `height`, `preserveAspectRatio` on the root `<svg>`   | zoom, pan, grid, background, frame border on / off, showing content outside the frame, preview colour for `currentColor` |
-| **part of the SVG** | **yes** — changes the file, ace text and URL                              | **no** — never written to the file                                                         |
-| undo / redo        | yes, a normal history step                                                | no, not in history                                                                         |
-| remembered in      | the SVG                                                                   | browser `localStorage` (defaults from `config.json`)                                       |
+|                     | **Document frame**                                                      | **View**                                                                                                                 |
+| ------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| what it is          | the drawing area the SVG itself declares                                | how the editor shows that drawing to you right now                                                                       |
+| made of             | `viewBox`, `width`, `height`, `preserveAspectRatio` on the root `<svg>` | zoom, pan, grid, background, frame border on / off, showing content outside the frame, preview colour for `currentColor` |
+| **part of the SVG** | **yes** — changes the file, ace text and URL                            | **no** — never written to the file                                                                                       |
+| undo / redo         | yes, a normal history step                                              | no, not in history                                                                                                       |
+| remembered in       | the SVG                                                                 | browser `localStorage` (defaults from `config.json`)                                                                     |
 
 **Where the frame is — resolution order.** Real files declare it in different ways, so the editor decides in this order and always tells which rule was used:
 
-| order | the file has                                              | frame used                                         | shown as                                                    |
-| ----- | --------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------- |
-| 1     | `viewBox`                                                 | the `viewBox` rectangle                            | solid border, label `0 0 24 24 · from viewBox`              |
-| 2     | no `viewBox`, absolute `width` + `height` (also `mm`, `pt`, `em` … converted by the browser to px) | `0 0 width height` | solid border, label `640 × 640 · from width / height`       |
-| 3     | neither, or only percentages                              | bounding box of the content                        | **dashed** border, label `estimated from content — SVG declares no frame`, button "write as viewBox" |
+| order | the file has                                                                                       | frame used                  | shown as                                                                                             |
+| ----- | -------------------------------------------------------------------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 1     | `viewBox`                                                                                          | the `viewBox` rectangle     | solid border, label `0 0 24 24 · from viewBox`                                                       |
+| 2     | no `viewBox`, absolute `width` + `height` (also `mm`, `pt`, `em` … converted by the browser to px) | `0 0 width height`          | solid border, label `640 × 640 · from width / height`                                                |
+| 3     | neither, or only percentages                                                                       | bounding box of the content | **dashed** border, label `estimated from content — SVG declares no frame`, button "write as viewBox" |
 
 Failure modes this covers (error gallery, §4.5): V1 `viewBox` only · V2 `width`/`height` only · V3 both, with different proportions (`preserveAspectRatio` decides) · V4 percentages · V5 physical units · V6 nothing declared · V7 `viewBox` not starting at `0 0` (negative origin) · V8 content lying outside the frame.
 
@@ -882,13 +883,13 @@ Own panel in the layout (left column, under Source). Shows the document as a tre
 
 **Why it is needed** (error gallery, §4.5):
 
-| id  | problem without a tree                                                                             |
-| --- | -------------------------------------------------------------------------------------------------- |
-| T1  | a shape completely covered by another cannot be clicked on the canvas                               |
-| T2  | click hits a child, but the user wants its group (or the other way round) — nesting is invisible     |
+| id  | problem without a tree                                                                                                                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| T1  | a shape completely covered by another cannot be clicked on the canvas                                                                   |
+| T2  | click hits a child, but the user wants its group (or the other way round) — nesting is invisible                                        |
 | T3  | elements with no visible body cannot be selected at all: empty group, zero-size shape, `fill="none"` without stroke, things in `<defs>` |
-| T4  | drawing order (what is on top) can be changed only blindly, one step at a time                      |
-| T5  | renaming an `id` by hand in the text breaks everything pointing to it (`url(#id)`, `href="#id"`)     |
+| T4  | drawing order (what is on top) can be changed only blindly, one step at a time                                                          |
+| T5  | renaming an `id` by hand in the text breaks everything pointing to it (`url(#id)`, `href="#id"`)                                        |
 
 **What a row shows:** indent by depth · expand / collapse arrow for groups · icon of element type · label (`id` if present, else tag name + short hint such as `path · 12 anchors`, `rect 24×24`) · small swatch of its fill / stroke (from `styleprop`) · eye and lock toggles.
 
@@ -896,17 +897,17 @@ Own panel in the layout (left column, under Source). Shows the document as a tre
 
 **What can be done**
 
-| action                         | how                                                             | part of SVG?                                           |
-| ------------------------------ | --------------------------------------------------------------- | ------------------------------------------------------ |
-| select                         | click row; `⇧` / `⌘` click for several; arrows move up / down   | no (selection is editor state)                         |
-| select all on a layer          | button on a group row = all its children; kind chips `all · shapes · text · opaque` + "select all shown" (§4.16) | no        |
-| two-way sync with canvas       | selecting on canvas scrolls to and marks the row; hovering a row highlights the element on canvas | no                   |
-| sync with Source               | selecting a row marks that element's text range in ace           | no                                                     |
-| reorder / move into a group    | drag the row; drop line shows where it lands                     | **yes** — changes element order, one undo step         |
-| group / ungroup, duplicate, delete | context menu on row (`popover-vanilla-context-menu`); delete guarded by `popover-vanilla-popconfirm` | **yes**            |
-| rename                         | double click label → edit `id`                                   | **yes** — and every reference to the old `id` is updated in the same step (T5) |
-| hide while working (eye)       | toggle on row                                                    | **no — view only**, element stays in the file untouched |
-| lock while working             | toggle on row; locked element ignores clicks on canvas           | **no — view only**                                     |
+| action                             | how                                                                                                              | part of SVG?                                                                   |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| select                             | click row; `⇧` / `⌘` click for several; arrows move up / down                                                    | no (selection is editor state)                                                 |
+| select all on a layer              | button on a group row = all its children; kind chips `all · shapes · text · opaque` + "select all shown" (§4.16) | no                                                                             |
+| two-way sync with canvas           | selecting on canvas scrolls to and marks the row; hovering a row highlights the element on canvas                | no                                                                             |
+| sync with Source                   | selecting a row marks that element's text range in ace                                                           | no                                                                             |
+| reorder / move into a group        | drag the row; drop line shows where it lands                                                                     | **yes** — changes element order, one undo step                                 |
+| group / ungroup, duplicate, delete | context menu on row (`popover-vanilla-context-menu`); delete guarded by `popover-vanilla-popconfirm`             | **yes**                                                                        |
+| rename                             | double click label → edit `id`                                                                                   | **yes** — and every reference to the old `id` is updated in the same step (T5) |
+| hide while working (eye)           | toggle on row                                                                                                    | **no — view only**, element stays in the file untouched                        |
+| lock while working                 | toggle on row; locked element ignores clicks on canvas                                                           | **no — view only**                                                             |
 
 View-only toggles follow the rule of §4.9: marked in the panel header ("eye / lock: editor only, not saved in SVG"), kept out of history and out of the file. Setting real `display="none"` is done in Properties, where it is labelled as saved.
 
@@ -920,15 +921,15 @@ View-only toggles follow the rule of §4.9: marked in the panel header ("eye / l
 
 Everything that brings a document in or takes it out, in one "File" group of the toolbar.
 
-| action            | how                                                                                              | notes                                                                                             |
-| ----------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| **New document**  | dialog (`popover-vanilla-modal-dialog`): size from presets (`document.sizePresets`) or custom    | creates `<svg xmlns viewBox="0 0 w h">`; if current document is not empty → `popover-vanilla-popconfirm` first; it is one undo step, so nothing is lost |
-| **Open file**     | file picker, `.svg` only                                                                         | file is read as text → same path as paste                                                         |
-| **Drag and drop** | drop a `.svg` file anywhere on the page; drop zone highlighted while dragging over                | several files dropped → first one opened, the rest reported; non-SVG refused with a message        |
-| **Paste**         | paste SVG text into ace, or with focus on canvas                                                 | on canvas: whole `<svg …>` document replaces after confirm; a fragment is pasted as elements (`clipboard` module) |
-| **Download**      | saves `name.svg`; name from the root `id` / `<title>` if present, else `icon.svg`, editable       | exactly the text shown in ace                                                                     |
-| **Copy SVG**      | puts the SVG text on the system clipboard                                                        | toast confirms (`popover-vanilla-toast`)                                                          |
-| **Copy URL**      | puts the current page URL (with `?svg=…`) on the clipboard                                       | shows URL length; warns if over `url.warnLength`                                                  |
+| action            | how                                                                                           | notes                                                                                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **New document**  | dialog (`popover-vanilla-modal-dialog`): size from presets (`document.sizePresets`) or custom | creates `<svg xmlns viewBox="0 0 w h">`; if current document is not empty → `popover-vanilla-popconfirm` first; it is one undo step, so nothing is lost |
+| **Open file**     | file picker, `.svg` only                                                                      | file is read as text → same path as paste                                                                                                               |
+| **Drag and drop** | drop a `.svg` file anywhere on the page; drop zone highlighted while dragging over            | several files dropped → first one opened, the rest reported; non-SVG refused with a message                                                             |
+| **Paste**         | paste SVG text into ace, or with focus on canvas                                              | on canvas: whole `<svg …>` document replaces after confirm; a fragment is pasted as elements (`clipboard` module)                                       |
+| **Download**      | saves `name.svg`; name from the root `id` / `<title>` if present, else `icon.svg`, editable   | exactly the text shown in ace                                                                                                                           |
+| **Copy SVG**      | puts the SVG text on the system clipboard                                                     | toast confirms (`popover-vanilla-toast`)                                                                                                                |
+| **Copy URL**      | puts the current page URL (with `?svg=…`) on the clipboard                                    | shows URL length; warns if over `url.warnLength`                                                                                                        |
 
 Rules:
 
@@ -948,18 +949,18 @@ Creating a new path is different logic from editing an existing one (`bezier`): 
 
 **Gestures**
 
-| gesture                         | result                                                                                         |
-| ------------------------------- | ---------------------------------------------------------------------------------------------- |
-| click                           | adds a `corner` anchor without handles → straight segment from the previous anchor              |
-| press + drag                    | adds a `symmetric` anchor, the drag pulls its handles out → curved segment                      |
-| `⌥` while dragging the handle   | breaks the pair: only the outgoing handle follows the mouse, anchor becomes `corner`            |
-| `⇧` while placing / dragging    | constrains to 45° steps (measured on screen)                                                    |
-| click the first anchor          | closes the path (`Z`); first anchor is highlighted when the cursor is within `hitTolerancePx`   |
-| `Enter`                         | finishes the path open                                                                          |
-| `Backspace` (or `⌘Z` while drawing) | removes the last placed anchor, drawing continues                                           |
-| `Esc`                           | discards the path being drawn                                                                   |
-| click an end of an existing open path | continues that path instead of starting a new one                                         |
-| switching tool mid-drawing      | same as `Enter` (path kept open) — nothing is silently lost                                     |
+| gesture                               | result                                                                                        |
+| ------------------------------------- | --------------------------------------------------------------------------------------------- |
+| click                                 | adds a `corner` anchor without handles → straight segment from the previous anchor            |
+| press + drag                          | adds a `symmetric` anchor, the drag pulls its handles out → curved segment                    |
+| `⌥` while dragging the handle         | breaks the pair: only the outgoing handle follows the mouse, anchor becomes `corner`          |
+| `⇧` while placing / dragging          | constrains to 45° steps (measured on screen)                                                  |
+| click the first anchor                | closes the path (`Z`); first anchor is highlighted when the cursor is within `hitTolerancePx` |
+| `Enter`                               | finishes the path open                                                                        |
+| `Backspace` (or `⌘Z` while drawing)   | removes the last placed anchor, drawing continues                                             |
+| `Esc`                                 | discards the path being drawn                                                                 |
+| click an end of an existing open path | continues that path instead of starting a new one                                             |
+| switching tool mid-drawing            | same as `Enter` (path kept open) — nothing is silently lost                                   |
 
 While drawing, the overlay shows a preview ("rubber band") of the segment from the last anchor to the cursor, so the result is visible before the click.
 
@@ -975,17 +976,17 @@ While drawing, the overlay shows a preview ("rubber band") of the segment from t
 
 Some actions cannot be turned back by another action of the editor, because they throw information away:
 
-| action                           | what is lost                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------------ |
-| shape → path                     | it is no longer a `<rect>` / `<circle>` …: no `width`, `rx`, `r` to edit        |
-| arc → curve                      | true arc (radius) becomes an approximating bezier                               |
-| apply transform into coordinates | the `transform` attribute and the original numbers                              |
-| flatten curve                    | curves become many straight segments                                            |
-| simplify path                    | anchors are removed, shape changes slightly                                     |
-| boolean operation                | the original shapes are replaced by the result                                  |
-| offset path                      | (when replacing the original) the original outline                              |
-| ungroup                          | the group, its `id`, its shared attributes are pushed down to children          |
-| release clip / mask              | the link between shape and clip                                                 |
+| action                           | what is lost                                                             |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| shape → path                     | it is no longer a `<rect>` / `<circle>` …: no `width`, `rx`, `r` to edit |
+| arc → curve                      | true arc (radius) becomes an approximating bezier                        |
+| apply transform into coordinates | the `transform` attribute and the original numbers                       |
+| flatten curve                    | curves become many straight segments                                     |
+| simplify path                    | anchors are removed, shape changes slightly                              |
+| boolean operation                | the original shapes are replaced by the result                           |
+| offset path                      | (when replacing the original) the original outline                       |
+| ungroup                          | the group, its `id`, its shared attributes are pushed down to children   |
+| release clip / mask              | the link between shape and clip                                          |
 
 **Rules — clear information, and always revertable with undo**
 
@@ -1006,25 +1007,25 @@ One place where everything wrong with the current document is listed — a third
 
 **Tab label signals the state without opening it:**
 
-| state                       | tab label                                         |
-| --------------------------- | ------------------------------------------------- |
-| nothing to report           | `Problems`                                        |
-| warnings only               | `Problems` + amber warning icon + count           |
-| at least one error          | `Problems` + **red error icon** + count           |
+| state              | tab label                               |
+| ------------------ | --------------------------------------- |
+| nothing to report  | `Problems`                              |
+| warnings only      | `Problems` + amber warning icon + count |
+| at least one error | `Problems` + **red error icon** + count |
 
 (error icon: `svg/bxs-error.svg` — `bxs:error`, MIT, registered in `ai.md`; inlined in the tab label so it takes the red colour through `currentColor`. The same shape in amber is used for the warning state.)
 
 **What is reported**
 
-| severity | source      | example                                                                                   |
-| -------- | ----------- | ----------------------------------------------------------------------------------------- |
-| error    | XML         | text in ace is not well-formed: `line 4, column 17: attribute value not closed` — canvas keeps the last good drawing |
-| error    | document    | root element is not `<svg>`; duplicate `id`; reference to an `id` that does not exist       |
-| warning  | sanitiser   | `removed <script>`, `removed attribute onclick on <path>`, `removed external href on <image>` (§4.1) |
-| warning  | paint       | a value was written but did not take effect (`!important` rule, §4.8)                       |
-| warning  | URL         | link is longer than `url.warnLength` and may stop opening                                   |
-| warning  | not editable | element cannot be edited on canvas (zero scale, not rendered — §4.4 E6 / E8)               |
-| info     | frame       | SVG declares no frame, estimated from content (§4.9)                                        |
+| severity | source       | example                                                                                                              |
+| -------- | ------------ | -------------------------------------------------------------------------------------------------------------------- |
+| error    | XML          | text in ace is not well-formed: `line 4, column 17: attribute value not closed` — canvas keeps the last good drawing |
+| error    | document     | root element is not `<svg>`; duplicate `id`; reference to an `id` that does not exist                                |
+| warning  | sanitiser    | `removed <script>`, `removed attribute onclick on <path>`, `removed external href on <image>` (§4.1)                 |
+| warning  | paint        | a value was written but did not take effect (`!important` rule, §4.8)                                                |
+| warning  | URL          | link is longer than `url.warnLength` and may stop opening                                                            |
+| warning  | not editable | element cannot be edited on canvas (zero scale, not rendered — §4.4 E6 / E8)                                         |
+| info     | frame        | SVG declares no frame, estimated from content (§4.9)                                                                 |
 
 **Behaviour**
 
@@ -1053,19 +1054,19 @@ Creating and editing `<text>` on the canvas. Built in P7, after `styleprop` (tex
 
 **What the tool does**
 
-| action                    | how                                                                                                                                  |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| create text               | text tool (`T`), click on canvas → new `<text>` at that point, typing starts at once                                                  |
-| edit existing text        | double click it (select tool), or select + `Enter`                                                                                    |
-| typing                    | a small input box attached to the text in the overlay; **the real SVG text on the canvas updates on every keystroke**, so what you see is the true rendering |
-| new line                  | `Enter` in the input → new `<tspan x="…" dy="…">` line (`text.lineHeight` from config)                                                |
-| finish / cancel           | `⌘Enter` or click outside = keep; `Esc` = drop the changes of this editing session; text left empty = element removed                 |
-| move / scale / rotate     | as any object (select tool); dragging changes `x` / `y`                                                                                |
-| font family               | list from `config.json` (`text.fonts`); current value of a pasted text is kept even if not in the list                                |
-| size, weight, style       | `font-size` (presets + free value), bold, italic                                                                                      |
-| alignment                 | `text-anchor`: start / middle / end; switching keeps the text where it visually is (x is recalculated)                                |
-| letter spacing            | `letter-spacing`                                                                                                                      |
-| colour, outline           | fill / stroke through `styleprop` + `color`, same as shapes                                                                           |
+| action                | how                                                                                                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| create text           | text tool (`T`), click on canvas → new `<text>` at that point, typing starts at once                                                                         |
+| edit existing text    | double click it (select tool), or select + `Enter`                                                                                                           |
+| typing                | a small input box attached to the text in the overlay; **the real SVG text on the canvas updates on every keystroke**, so what you see is the true rendering |
+| new line              | `Enter` in the input → new `<tspan x="…" dy="…">` line (`text.lineHeight` from config)                                                                       |
+| finish / cancel       | `⌘Enter` or click outside = keep; `Esc` = drop the changes of this editing session; text left empty = element removed                                        |
+| move / scale / rotate | as any object (select tool); dragging changes `x` / `y`                                                                                                      |
+| font family           | list from `config.json` (`text.fonts`); current value of a pasted text is kept even if not in the list                                                       |
+| size, weight, style   | `font-size` (presets + free value), bold, italic                                                                                                             |
+| alignment             | `text-anchor`: start / middle / end; switching keeps the text where it visually is (x is recalculated)                                                       |
+| letter spacing        | `letter-spacing`                                                                                                                                             |
+| colour, outline       | fill / stroke through `styleprop` + `color`, same as shapes                                                                                                  |
 
 **Version 1 limit, stated openly:** typing happens in the attached input box, not with a blinking caret inside the SVG text itself. In-place caret editing (click between two letters on the canvas) is a later refinement; the model and tests below do not change for it.
 
@@ -1084,18 +1085,18 @@ Creating and editing `<text>` on the canvas. Built in P7, after `styleprop` (tex
 
 **Failure modes** (error gallery, §4.5)
 
-| id  | what goes wrong                                                                 | handling                                                                                   |
-| --- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| X1  | typed `<`, `&`, `"` break the XML or get interpreted as markup                   | content is always set as text (`textContent`), never as markup; serialiser escapes it       |
-| X2  | leading, trailing and double spaces vanish (XML collapses whitespace)            | when content has such spaces the element gets `xml:space="preserve"`                        |
-| X3  | pressing Enter does nothing useful — SVG has no line breaks                      | lines are `<tspan>`s with `dy`; removing a line removes its `<tspan>`                       |
-| X4  | editing complex text flattens per-letter layout                                  | `classifyText` → complex text is not opened in the tool                                     |
-| X5  | input box appears away from the text under zoom / rotated group                  | positioned through `coords` (§4.4) from the text's real box                                 |
-| X6  | changing alignment makes the text jump                                           | `x` recalculated from measured width so the picture stays put                               |
-| X7  | empty `<text>` elements left behind                                              | committing empty content removes the element (one undo step)                                |
-| X8  | half-typed characters of input methods / emoji committed too early               | updates wait for composition end                                                            |
-| X9  | every keystroke becomes an undo step                                             | one editing session = one history step                                                      |
-| X10 | text looks different on another machine                                          | cannot be fixed by the tool — the font note above makes it visible                          |
+| id  | what goes wrong                                                       | handling                                                                              |
+| --- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| X1  | typed `<`, `&`, `"` break the XML or get interpreted as markup        | content is always set as text (`textContent`), never as markup; serialiser escapes it |
+| X2  | leading, trailing and double spaces vanish (XML collapses whitespace) | when content has such spaces the element gets `xml:space="preserve"`                  |
+| X3  | pressing Enter does nothing useful — SVG has no line breaks           | lines are `<tspan>`s with `dy`; removing a line removes its `<tspan>`                 |
+| X4  | editing complex text flattens per-letter layout                       | `classifyText` → complex text is not opened in the tool                               |
+| X5  | input box appears away from the text under zoom / rotated group       | positioned through `coords` (§4.4) from the text's real box                           |
+| X6  | changing alignment makes the text jump                                | `x` recalculated from measured width so the picture stays put                         |
+| X7  | empty `<text>` elements left behind                                   | committing empty content removes the element (one undo step)                          |
+| X8  | half-typed characters of input methods / emoji committed too early    | updates wait for composition end                                                      |
+| X9  | every keystroke becomes an undo step                                  | one editing session = one history step                                                |
+| X10 | text looks different on another machine                               | cannot be fixed by the tool — the font note above makes it visible                    |
 
 **Case study page `text.html`** — explanation above; playground (type, break lines, change font / size / alignment) with the markup shown under the picture and changing with it; one simple and one complex example side by side; error gallery X1–X9 with naive / fixed switch; demo animations: typing a word and watching `<text>` appear, Enter creating a `<tspan dy>`, alignment switch recalculating `x`.
 
@@ -1111,25 +1112,25 @@ One generic rule instead of a special case per kind of element.
 
 **Three classes — every element of a pasted file falls into exactly one:**
 
-| class      | which elements                                                                                                  | what the editor does                                                    |
-| ---------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| **known**  | the ones with tools: `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `g`, root `svg`, simple `text`; later gradients, patterns, clip paths, masks | full editing                                                            |
-| **opaque** | **everything else that is safe**: `image`, `use` / `symbol`, complex text, shapes with a filter stay known but the `filter` itself, `marker`, `switch`, `a`, animations, anything the editor does not recognise | kept exactly as it is, treated as a sealed box — see below               |
-| **unsafe** | whatever the sanitiser removes (§4.1): scripts, `foreignObject`, event handlers, links to outside               | removed on the way in, reported in the Problems tab                      |
+| class      | which elements                                                                                                                                                                                                  | what the editor does                                       |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| **known**  | the ones with tools: `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `g`, root `svg`, simple `text`; later gradients, patterns, clip paths, masks                                           | full editing                                               |
+| **opaque** | **everything else that is safe**: `image`, `use` / `symbol`, complex text, shapes with a filter stay known but the `filter` itself, `marker`, `switch`, `a`, animations, anything the editor does not recognise | kept exactly as it is, treated as a sealed box — see below |
+| **unsafe** | whatever the sanitiser removes (§4.1): scripts, `foreignObject`, event handlers, links to outside                                                                                                               | removed on the way in, reported in the Problems tab        |
 
 "Opaque" is the default: the editor does not need a list of unsupported things. An element is opaque simply because no tool claims it — so a kind of element nobody thought of is still handled, the same way as the others.
 
 **What can be done with an opaque element — and nothing more**
 
-| allowed                                   | how it is done                                                                                             |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| see it                                    | rendered by the browser as it is                                                                           |
-| select it                                 | click on canvas or its row in Layers; gets a plain bounding box, **no anchors, no handles inside**          |
-| move, scale                               | drag the box / its corner handles — the editor changes **only the `transform` attribute of that element**   |
-| **remove**                                | `Delete` / `Backspace` or context menu — removes the whole element from the file, one undo step              |
-| reorder, group, duplicate                 | as any object                                                                                              |
-| select all of them at once                | "select all on this layer" (below) — then move, scale or remove them together                               |
-| change anything else                      | by hand in ace                                                                                             |
+| allowed                    | how it is done                                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| see it                     | rendered by the browser as it is                                                                          |
+| select it                  | click on canvas or its row in Layers; gets a plain bounding box, **no anchors, no handles inside**        |
+| move, scale                | drag the box / its corner handles — the editor changes **only the `transform` attribute of that element** |
+| **remove**                 | `Delete` / `Backspace` or context menu — removes the whole element from the file, one undo step           |
+| reorder, group, duplicate  | as any object                                                                                             |
+| select all of them at once | "select all on this layer" (below) — then move, scale or remove them together                             |
+| change anything else       | by hand in ace                                                                                            |
 
 **Sealed means: the editor never writes inside it.** No attribute of the element other than `transform`, and nothing in its children, is ever changed by a tool. Moving and scaling work for any drawable element without understanding what it is, precisely because they are done from the outside. The properties panel for an opaque selection shows only position, size, and the note "no editing tools for `<image>` — move, scale, or edit in source".
 
@@ -1137,10 +1138,10 @@ One generic rule instead of a special case per kind of element.
 
 **Layers and "select all on this layer".** In this editor a layer is one of two things, and both can be selected whole:
 
-| layer                         | what it contains                                                                 | how to select everything on it                                                                                  |
-| ----------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| **a group** (`<g>`), or the root | its direct children — this is what exists in the file                          | "select all in group" button on the group's row in Layers and in its context menu; `⌘A` on canvas selects all on the level currently entered |
-| **a kind** (virtual layer)    | all elements of one class across the document: **opaque**, editable shapes, text | chips at the top of Layers: `all · shapes · text · opaque`; picking one filters the list, and "select all shown" selects exactly those |
+| layer                            | what it contains                                                                 | how to select everything on it                                                                                                               |
+| -------------------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **a group** (`<g>`), or the root | its direct children — this is what exists in the file                            | "select all in group" button on the group's row in Layers and in its context menu; `⌘A` on canvas selects all on the level currently entered |
+| **a kind** (virtual layer)       | all elements of one class across the document: **opaque**, editable shapes, text | chips at the top of Layers: `all · shapes · text · opaque`; picking one filters the list, and "select all shown" selects exactly those       |
 
 - with several elements selected, move and scale act on the selection as one box: each element gets its own `transform` change, calculated around the common box, so their arrangement is kept; opaque ones stay sealed
 - remove acts on all of them, as one undo step
@@ -1151,21 +1152,21 @@ One generic rule instead of a special case per kind of element.
 
 **What passes the sanitiser and how it is treated (decided)** — this table is the sanitiser's allowlist (§4.1) and the "treat as a box" rule in one:
 
-| element                                                                 | kept? | treated as                                      | what you can do                                                                                                   |
-| ----------------------------------------------------------------------- | ----- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `g`, `svg` | yes | known                                         | full editing with tools                                                                                           |
-| `text`, `tspan` — simple                                                | yes   | known                                           | text tool (§4.15)                                                                                                 |
-| `text` with per-letter positions, nested styled `tspan`, `textPath`     | yes   | opaque box                                      | move, scale, remove; wording in ace; "simplify text" to make it editable                                          |
-| `image`                                                                 | yes — embedded (`data:`) only; picture from a web address is removed and reported | opaque box | move, scale, remove                                                               |
-| `use`, `symbol`                                                         | yes — references inside the same document only; to other files removed and reported | opaque box (each instance) | move, scale, remove the instance; the source shape is edited with its own tools and changes every instance |
-| `linearGradient`, `radialGradient`, `pattern`, `clipPath`, `mask`       | yes   | known once their module exists (P6 / P7), kept untouched until then | —                                                                                             |
-| `filter` and its `fe…` parts, `filter="…"` on a shape                   | yes   | no box (definition); the shape using it stays known | effect visible; edit or remove the filter in ace (preset effects have their own tool, §4.17)                                |
-| `animate`, `animateTransform`, `animateMotion`, `set`, CSS animations   | yes   | no box; the animated shape keeps its own class  | kept in the file; paused on canvas while editing                                                                  |
-| `style`                                                                 | yes   | no box (definition)                             | rules respected and shown as source of values (§4.8); edited in ace                                               |
-| `marker`, `switch`, `a`                                                 | yes (`a`: link target sanitised) | opaque box; `a` behaves like a group | move, scale, remove                                                                         |
-| `title`, `desc`, `metadata`, comments                                   | yes   | no box (info)                                   | kept; listed under "Definitions"; edited in ace                                                                   |
-| any other element the sanitiser considers safe                          | yes   | opaque box if it draws something, else no box   | move, scale, remove                                                                                               |
-| `script`, `foreignObject`, `on…` attributes, `javascript:` links, links to outside | **no** | unsafe                                 | removed on the way in, listed in Problems                                                                         |
+| element                                                                            | kept?                                                                               | treated as                                                          | what you can do                                                                                            |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `g`, `svg`     | yes                                                                                 | known                                                               | full editing with tools                                                                                    |
+| `text`, `tspan` — simple                                                           | yes                                                                                 | known                                                               | text tool (§4.15)                                                                                          |
+| `text` with per-letter positions, nested styled `tspan`, `textPath`                | yes                                                                                 | opaque box                                                          | move, scale, remove; wording in ace; "simplify text" to make it editable                                   |
+| `image`                                                                            | yes — embedded (`data:`) only; picture from a web address is removed and reported   | opaque box                                                          | move, scale, remove                                                                                        |
+| `use`, `symbol`                                                                    | yes — references inside the same document only; to other files removed and reported | opaque box (each instance)                                          | move, scale, remove the instance; the source shape is edited with its own tools and changes every instance |
+| `linearGradient`, `radialGradient`, `pattern`, `clipPath`, `mask`                  | yes                                                                                 | known once their module exists (P6 / P7), kept untouched until then | —                                                                                                          |
+| `filter` and its `fe…` parts, `filter="…"` on a shape                              | yes                                                                                 | no box (definition); the shape using it stays known                 | effect visible; edit or remove the filter in ace (preset effects have their own tool, §4.17)               |
+| `animate`, `animateTransform`, `animateMotion`, `set`, CSS animations              | yes                                                                                 | no box; the animated shape keeps its own class                      | kept in the file; paused on canvas while editing                                                           |
+| `style`                                                                            | yes                                                                                 | no box (definition)                                                 | rules respected and shown as source of values (§4.8); edited in ace                                        |
+| `marker`, `switch`, `a`                                                            | yes (`a`: link target sanitised)                                                    | opaque box; `a` behaves like a group                                | move, scale, remove                                                                                        |
+| `title`, `desc`, `metadata`, comments                                              | yes                                                                                 | no box (info)                                                       | kept; listed under "Definitions"; edited in ace                                                            |
+| any other element the sanitiser considers safe                                     | yes                                                                                 | opaque box if it draws something, else no box                       | move, scale, remove                                                                                        |
+| `script`, `foreignObject`, `on…` attributes, `javascript:` links, links to outside | **no**                                                                              | unsafe                                                              | removed on the way in, listed in Problems                                                                  |
 
 **Two rules (decided):**
 
@@ -1184,12 +1185,12 @@ Decided: **a small set of ready effects with sliders, not a general filter edito
 
 **Presets**
 
-| preset      | sliders                                         | written as                                                             |
-| ----------- | ----------------------------------------------- | ---------------------------------------------------------------------- |
-| drop shadow | offset x, offset y, blur, colour, opacity       | `<filter><feDropShadow dx dy stdDeviation flood-color flood-opacity/></filter>` |
-| glow        | blur, colour, opacity                           | the same with zero offset                                              |
-| blur        | amount                                          | `<filter><feGaussianBlur stdDeviation/></filter>`                      |
-| none        | —                                               | `filter` attribute removed                                             |
+| preset      | sliders                                   | written as                                                                      |
+| ----------- | ----------------------------------------- | ------------------------------------------------------------------------------- |
+| drop shadow | offset x, offset y, blur, colour, opacity | `<filter><feDropShadow dx dy stdDeviation flood-color flood-opacity/></filter>` |
+| glow        | blur, colour, opacity                     | the same with zero offset                                                       |
+| blur        | amount                                    | `<filter><feGaussianBlur stdDeviation/></filter>`                               |
+| none        | —                                         | `filter` attribute removed                                                      |
 
 Defaults and slider ranges come from `config.json` (`filter`). The browser renders filters itself, so the preview is live for free.
 
@@ -1202,47 +1203,47 @@ Defaults and slider ranges come from `config.json` (`filter`). The browser rende
 
 **Failure modes** (error gallery, §4.5)
 
-| id  | what goes wrong                                                                                   | handling                                                                                              |
-| --- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| L1  | shadow or blur is cut off — a filter draws only inside its own region, by default barely larger than the shape | region (`x`, `y`, `width`, `height`) calculated from the shape's box plus room for offset and blur; recalculated when sliders or the shape change |
-| L2  | effect vanishes on a perfectly horizontal or vertical line — default region is a percentage of a box that has zero height | region given in absolute units (`filterUnits="userSpaceOnUse"`), never as percentages                 |
-| L3  | changing a slider changes another shape too — both used the same filter                            | if more than one element uses the filter it is copied first; the edit goes to the copy                 |
-| L4  | unused `<filter>` elements pile up in `<defs>`                                                     | when the last user of a preset filter is gone, the filter is removed in the same undo step; custom filters are never removed |
-| L5  | a custom filter that only looks similar gets rewritten as a preset                                 | `recognise` matches exact structure only; any extra primitive or attribute → custom                    |
-| L6  | new filter `id` collides with an existing one                                                      | ids generated unique against the whole document                                                       |
+| id  | what goes wrong                                                                                                           | handling                                                                                                                                          |
+| --- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| L1  | shadow or blur is cut off — a filter draws only inside its own region, by default barely larger than the shape            | region (`x`, `y`, `width`, `height`) calculated from the shape's box plus room for offset and blur; recalculated when sliders or the shape change |
+| L2  | effect vanishes on a perfectly horizontal or vertical line — default region is a percentage of a box that has zero height | region given in absolute units (`filterUnits="userSpaceOnUse"`), never as percentages                                                             |
+| L3  | changing a slider changes another shape too — both used the same filter                                                   | if more than one element uses the filter it is copied first; the edit goes to the copy                                                            |
+| L4  | unused `<filter>` elements pile up in `<defs>`                                                                            | when the last user of a preset filter is gone, the filter is removed in the same undo step; custom filters are never removed                      |
+| L5  | a custom filter that only looks similar gets rewritten as a preset                                                        | `recognise` matches exact structure only; any extra primitive or attribute → custom                                                               |
+| L6  | new filter `id` collides with an existing one                                                                             | ids generated unique against the whole document                                                                                                   |
 
 **Tests.** Pure: build → recognise round trip for every preset and random parameters; near-miss fixtures → "custom"; region maths. e2e (pixel sampling): shadow visible at the offset position in the chosen colour · large blur + far offset → pixel at the far edge not transparent (L1) · horizontal line with shadow still shows it (L2) · two shapes sharing a filter, change one → sampled pixels of the other unchanged (L3) · remove effect → filter gone from `<defs>`, undo restores it string-equal (L4) · custom fixture: file string-equal after selecting and moving the shape (L5) · all also against the naive switch.
 
 ### Editing
 
-| module      | responsibility                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------------------ |
-| `bezier`    | **first case study** — anchor points, handles, node types (details in §5)                         |
-| `pen`       | drawing a new path point by point: click = corner, drag = curve, close on first anchor, continue an open path (see §4.12) |
-| `problems`  | Problems tab: live list of errors and warnings of the current document, red error icon in the tab label, markers in ace gutter (see §4.14) |
-| `shapes`    | create/edit primitives: `line`, `polyline`, `polygon`, `rect` (+ `rx/ry`), `circle`, `ellipse`; convert any primitive → `path` |
-| `selection` | click, shift-click, marquee, select inside groups, group/ungroup (`<g>`), z-order                 |
-| `tree`      | Layers panel: element tree with two-way selection sync, reorder by drag, group / ungroup, rename `id` with reference update, view-only hide / lock (see §4.10) |
-| `fileio`    | new document, open file, drag-and-drop, download, copy SVG, copy URL — every way in through `sanitize` (see §4.11) |
-| `transform` | move/scale/rotate/flip with bbox handles, `transform` attribute handling, "apply transform" into coordinates |
-| `clipboard` | copy/cut/paste/duplicate of selection (single or group) as SVG fragment, also to system clipboard |
-| `styleprop` | shared resolver for paint properties: what value is in effect, where it comes from (attribute / inline style / `<style>` rule / inherited / default), one write policy; collects colours used in the document (see §4.8) |
-| `color`     | color picker + palette of distinct colors used in current svg (from `styleprop.collectColors`: attributes, inline styles, `<style>` rules, gradient stops; `currentColor` and `none` as named swatches); pick existing or define new |
+| module      | responsibility                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bezier`    | **first case study** — anchor points, handles, node types (details in §5)                                                                                                                                                                                                                                                                                                            |
+| `pen`       | drawing a new path point by point: click = corner, drag = curve, close on first anchor, continue an open path (see §4.12)                                                                                                                                                                                                                                                            |
+| `problems`  | Problems tab: live list of errors and warnings of the current document, red error icon in the tab label, markers in ace gutter (see §4.14)                                                                                                                                                                                                                                           |
+| `shapes`    | create/edit primitives: `line`, `polyline`, `polygon`, `rect` (+ `rx/ry`), `circle`, `ellipse`; convert any primitive → `path`                                                                                                                                                                                                                                                       |
+| `selection` | click, shift-click, marquee, select inside groups, group/ungroup (`<g>`), z-order                                                                                                                                                                                                                                                                                                    |
+| `tree`      | Layers panel: element tree with two-way selection sync, reorder by drag, group / ungroup, rename `id` with reference update, view-only hide / lock (see §4.10)                                                                                                                                                                                                                       |
+| `fileio`    | new document, open file, drag-and-drop, download, copy SVG, copy URL — every way in through `sanitize` (see §4.11)                                                                                                                                                                                                                                                                   |
+| `transform` | move/scale/rotate/flip with bbox handles, `transform` attribute handling, "apply transform" into coordinates                                                                                                                                                                                                                                                                         |
+| `clipboard` | copy/cut/paste/duplicate of selection (single or group) as SVG fragment, also to system clipboard                                                                                                                                                                                                                                                                                    |
+| `styleprop` | shared resolver for paint properties: what value is in effect, where it comes from (attribute / inline style / `<style>` rule / inherited / default), one write policy; collects colours used in the document (see §4.8)                                                                                                                                                             |
+| `color`     | color picker + palette of distinct colors used in current svg (from `styleprop.collectColors`: attributes, inline styles, `<style>` rules, gradient stops; `currentColor` and `none` as named swatches); pick existing or define new                                                                                                                                                 |
 | `style`     | all plain paint properties of a shape in one module and one page. Stroke: `stroke`, `stroke-width` (presets from `config.json` + custom), `linecap`, `linejoin`, `miterlimit`, `dasharray`, `dashoffset`. Fill: `fill`, `fill-rule`, `fill-opacity`, `opacity`. Uses `color` for picking colours; reads and writes every property through `styleprop`, shows its source in the panel |
-| `paint`     | `<defs>` servers: `linearGradient`, `radialGradient`, `pattern` — editor for stops and vectors    |
-| `filter`    | preset effects on a shape: drop shadow, glow, blur with sliders; custom filters left untouched (see §4.17) |
-| `opaque`    | generic handling of every element without a tool: classify, keep sealed, bounding box only, move / scale through `transform` (see §4.16) |
-| `text`      | text tool: create and edit `<text>` on canvas, lines as `<tspan>`, font / size / alignment, simple vs complex text (see §4.15) |
+| `paint`     | `<defs>` servers: `linearGradient`, `radialGradient`, `pattern` — editor for stops and vectors                                                                                                                                                                                                                                                                                       |
+| `filter`    | preset effects on a shape: drop shadow, glow, blur with sliders; custom filters left untouched (see §4.17)                                                                                                                                                                                                                                                                           |
+| `opaque`    | generic handling of every element without a tool: classify, keep sealed, bounding box only, move / scale through `transform` (see §4.16)                                                                                                                                                                                                                                             |
+| `text`      | text tool: create and edit `<text>` on canvas, lines as `<tspan>`, font / size / alignment, simple vs complex text (see §4.15)                                                                                                                                                                                                                                                       |
 
 ### Path operations
 
-| module      | responsibility                                                                 |
-| ----------- | ------------------------------------------------------------------------------ |
+| module      | responsibility                                                                                                                                                             |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pathops`   | split, join, close, reverse, trim, extend; user-facing "flatten curve" and "simplify path" (Ramer–Douglas–Peucker + curve refit) — maths from `geometry`, demo and UI here |
-| `intersect` | path/path intersections                                                        |
-| `boolean`   | union, difference, intersection, exclusion — depends on `geometry` (flatten) + `intersect` |
-| `offset`    | parallel path                                                                  |
-| `clipmask`  | `clipPath` and `mask` assign/edit/release                                      |
+| `intersect` | path/path intersections                                                                                                                                                    |
+| `boolean`   | union, difference, intersection, exclusion — depends on `geometry` (flatten) + `intersect`                                                                                 |
+| `offset`    | parallel path                                                                                                                                                              |
+| `clipmask`  | `clipPath` and `mask` assign/edit/release                                                                                                                                  |
 
 Hardest items (`boolean`, `offset`) go last; decision library vs own implementation taken when we get there.
 
@@ -1254,13 +1255,13 @@ Files: `bezier.html`, `bezier.ts`, `bezier.lib.ts`, `bezier.lib.test.ts`.
 
 ### Vocabulary (used in code and UI)
 
-| term            | meaning                                             |
-| --------------- | --------------------------------------------------- |
-| Anchor Point    | point the curve passes through                      |
-| Control Point   | handle endpoint, controls direction and curvature   |
-| Incoming Handle | controls curve approaching the anchor               |
-| Outgoing Handle | controls curve leaving the anchor                   |
-| Handle Line     | visual line anchor → control point                  |
+| term            | meaning                                           |
+| --------------- | ------------------------------------------------- |
+| Anchor Point    | point the curve passes through                    |
+| Control Point   | handle endpoint, controls direction and curvature |
+| Incoming Handle | controls curve approaching the anchor             |
+| Outgoing Handle | controls curve leaving the anchor                 |
+| Handle Line     | visual line anchor → control point                |
 
 ### Model
 
@@ -1298,12 +1299,12 @@ A linking rule needs two handles, so:
 
 "Disconnected" lives on as **operations on handles**:
 
-| action                          | effect                                                                   | gesture                  |
-| ------------------------------- | ------------------------------------------------------------------------ | ------------------------ |
-| remove a handle                 | that side becomes straight; type forced to `corner`                       | select handle + `Delete` |
-| pull a handle out of the anchor | missing handle created; type stays `corner`                               | `Alt`+drag from anchor   |
-| set `symmetric` / `smooth`      | missing handle created first, opposite to the existing one                | keys `1` / `2`           |
-| set `corner`                    | handles stay where they are, link removed                                 | key `3`                  |
+| action                          | effect                                                     | gesture                  |
+| ------------------------------- | ---------------------------------------------------------- | ------------------------ |
+| remove a handle                 | that side becomes straight; type forced to `corner`        | select handle + `Delete` |
+| pull a handle out of the anchor | missing handle created; type stays `corner`                | `Alt`+drag from anchor   |
+| set `symmetric` / `smooth`      | missing handle created first, opposite to the existing one | keys `1` / `2`           |
+| set `corner`                    | handles stay where they are, link removed                  | key `3`                  |
 
 `bezier` works on the normalised view of `pathdata` (§4.2) and sends edits back through it, so original commands of the path are kept; it never serialises `d` itself.
 
@@ -1313,12 +1314,12 @@ SVG has no place to store node type — a curve is only coordinates. So the type
 
 **Estimation** (pure function `inferNodeType(anchor, tolerance)`, strictest match wins):
 
-| check (in this order)                                                        | result        |
-| ---------------------------------------------------------------------------- | ------------- |
-| a handle is missing                                                          | `corner`      |
-| handles point in opposite directions (± `angleToleranceDeg`) **and** lengths equal (± `lengthTolerancePct`) | `symmetric`   |
-| handles point in opposite directions (± `angleToleranceDeg`)                 | `smooth`      |
-| anything else                                                                | `corner`      |
+| check (in this order)                                                                                       | result      |
+| ----------------------------------------------------------------------------------------------------------- | ----------- |
+| a handle is missing                                                                                         | `corner`    |
+| handles point in opposite directions (± `angleToleranceDeg`) **and** lengths equal (± `lengthTolerancePct`) | `symmetric` |
+| handles point in opposite directions (± `angleToleranceDeg`)                                                | `smooth`    |
+| anything else                                                                                               | `corner`    |
 
 - Tolerances come from `config.json` (`nodeType`), so rounding of saved numbers (`20` vs `20.004`) does not flip the type.
 - Estimation runs whenever the model is rebuilt from `d`: opening a link, text edit of that path in ace, undo / redo. While editing on canvas the type sits in the model and is not re-estimated.
@@ -1326,21 +1327,21 @@ SVG has no place to store node type — a curve is only coordinates. So the type
 
 **Consistency principle — switching a type is a geometry operation.** After a switch the handles are placed so that estimation would return exactly the chosen type. Type and picture never disagree, so re-estimation after undo or reload gives back what the user chose.
 
-| switch to     | what happens to the handles                                                                                              |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `symmetric`   | both put on one line and given the same length. Reference = the handle that is selected / was dragged last; if none, the line is the average direction and the length the average length. Missing handle is created. |
-| `smooth`      | both rotated onto one line (same reference rule), each keeps its own length. Missing handle is created.                   |
-| `corner`      | nothing moves, the link is just removed                                                                                   |
+| switch to   | what happens to the handles                                                                                                                                                                                          |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `symmetric` | both put on one line and given the same length. Reference = the handle that is selected / was dragged last; if none, the line is the average direction and the length the average length. Missing handle is created. |
+| `smooth`    | both rotated onto one line (same reference rule), each keeps its own length. Missing handle is created.                                                                                                              |
+| `corner`    | nothing moves, the link is just removed                                                                                                                                                                              |
 
 **How to switch**
 
-| way                                   | details                                                                                                         |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| keys `1` `2` `3`                      | symmetric / smooth / corner, applied to all selected anchors                                                     |
-| floating toolbar next to the anchor   | appears when anchor(s) selected (`popover-vanilla-floating-toolbar` skill): one icon button per type, current one highlighted, tooltip with name + key |
-| properties panel                      | same buttons, plus text "estimated: smooth" / "mixed" for multi-selection                                        |
-| double click anchor                   | quick toggle sharp ⇄ curved (no handles ⇄ symmetric)                                                             |
-| `Alt`+drag handle                     | moves this handle alone and switches the anchor to `corner` — the gesture itself breaks the line, so the estimated type is `corner` anyway |
+| way                                 | details                                                                                                                                                |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| keys `1` `2` `3`                    | symmetric / smooth / corner, applied to all selected anchors                                                                                           |
+| floating toolbar next to the anchor | appears when anchor(s) selected (`popover-vanilla-floating-toolbar` skill): one icon button per type, current one highlighted, tooltip with name + key |
+| properties panel                    | same buttons, plus text "estimated: smooth" / "mixed" for multi-selection                                                                              |
+| double click anchor                 | quick toggle sharp ⇄ curved (no handles ⇄ symmetric)                                                                                                   |
+| `Alt`+drag handle                   | moves this handle alone and switches the anchor to `corner` — the gesture itself breaks the line, so the estimated type is `corner` anyway             |
 
 **Type is always visible** — anchor shape on the overlay encodes it: ◆ symmetric, ● smooth, ■ corner; properties panel adds the fact, e.g. "corner · 1 handle". A wrong estimate is seen before the first drag, not after.
 
@@ -1361,18 +1362,18 @@ Fix is one key press (`3` or `2`), and the anchor shape shows it. If this proves
 
 ### Pure API (unit tested)
 
-| function                     | what it does                                                                      |
-| ---------------------------- | --------------------------------------------------------------------------------- |
-| `fromPathData`               | normalised view of `pathdata` (§4.2) → `BezierPath` model                         |
-| `toPathData`                 | model → edits sent back through `pathdata` (original commands kept)               |
-| `inferNodeType`              | estimates node type from handle positions, with tolerance                         |
-| `moveAnchor`                 | moves anchor together with its handles                                            |
-| `moveHandle`                 | moves one handle, the other follows the node type rule                            |
-| `setNodeType`                | switches type and places handles so that estimation returns that type             |
-| `removeHandle` / `addHandle` | makes a side straight / pulls a handle out; keeps state valid (type → `corner`)   |
-| `insertAnchorAt(segment, t)` | adds anchor on a segment without changing the shape (de Casteljau split)          |
-| `removeAnchor`               | deletes anchor, neighbours get connected                                          |
-| `hitTest`                    | what is under a point: anchor, handle, segment (+ `t`), or nothing                |
+| function                       | what it does                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------- |
+| `fromPathData`                 | normalised view of `pathdata` (§4.2) → `BezierPath` model                       |
+| `toPathData`                   | model → edits sent back through `pathdata` (original commands kept)             |
+| `inferNodeType`                | estimates node type from handle positions, with tolerance                       |
+| `moveAnchor`                   | moves anchor together with its handles                                          |
+| `moveHandle`                   | moves one handle, the other follows the node type rule                          |
+| `setNodeType`                  | switches type and places handles so that estimation returns that type           |
+| `removeHandle` / `addHandle`   | makes a side straight / pulls a handle out; keeps state valid (type → `corner`) |
+| `insertAnchorAt(segment, t)`   | adds anchor on a segment without changing the shape (de Casteljau split)        |
+| `removeAnchor`                 | deletes anchor, neighbours get connected                                        |
+| `hitTest`                      | what is under a point: anchor, handle, segment (+ `t`), or nothing              |
 | `closeSubpath` / `openSubpath` | connects last anchor to first / breaks the closing segment                      |
 
 ### Reference tables stay out of the main view
@@ -1386,18 +1387,18 @@ The vocabulary table and the pure API table are reference material, not somethin
 
 ### Interactions
 
-| action                                  | gesture                                               |
-| --------------------------------------- | ----------------------------------------------------- |
-| move anchor / handle                    | drag                                                  |
-| add anchor                              | drag (or double click) on curve between anchors       |
-| delete anchor                           | select + `Delete`/`Backspace` (primary); mouse: `Alt`+click anchor; `Ctrl`+click anchor as alias on Windows/Linux only |
-| toggle anchor sharp ⇄ curved            | double click anchor (no handles ⇄ `symmetric`)        |
-| move one handle alone (switches anchor to `corner`) | `Alt`+drag handle                         |
-| pull missing handle out of anchor       | `Alt`+drag from anchor                                |
-| remove a handle                         | select handle + `Delete`/`Backspace`                  |
-| switch node type                        | keys `1` `2` `3`, floating toolbar, properties panel (see "Node type" above) |
-| constrain to 45° steps                  | hold `Shift` while dragging                           |
-| nudge selected anchors                  | arrows (`Shift` = ×10)                                |
+| action                                              | gesture                                                                                                                |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| move anchor / handle                                | drag                                                                                                                   |
+| add anchor                                          | drag (or double click) on curve between anchors                                                                        |
+| delete anchor                                       | select + `Delete`/`Backspace` (primary); mouse: `Alt`+click anchor; `Ctrl`+click anchor as alias on Windows/Linux only |
+| toggle anchor sharp ⇄ curved                        | double click anchor (no handles ⇄ `symmetric`)                                                                         |
+| move one handle alone (switches anchor to `corner`) | `Alt`+drag handle                                                                                                      |
+| pull missing handle out of anchor                   | `Alt`+drag from anchor                                                                                                 |
+| remove a handle                                     | select handle + `Delete`/`Backspace`                                                                                   |
+| switch node type                                    | keys `1` `2` `3`, floating toolbar, properties panel (see "Node type" above)                                           |
+| constrain to 45° steps                              | hold `Shift` while dragging                                                                                            |
+| nudge selected anchors                              | arrows (`Shift` = ×10)                                                                                                 |
 
 Notes:
 
@@ -1443,12 +1444,12 @@ So the help panel is not a separate hand-written table that someone must remembe
 
 ### 6.1 Symbols
 
-| symbol | key                                                                                          |
-| ------ | -------------------------------------------------------------------------------------------- |
+| symbol | key                                                                                            |
+| ------ | ---------------------------------------------------------------------------------------------- |
 | ⌘      | Command on mac. **On Windows / Linux the same shortcut uses ⌃ Ctrl** (this is `Mod` in config) |
-| ⌃      | Control                                                                                      |
-| ⌥      | Option on mac, Alt on Windows / Linux                                                        |
-| ⇧      | Shift                                                                                        |
+| ⌃      | Control                                                                                        |
+| ⌥      | Option on mac, Alt on Windows / Linux                                                          |
+| ⇧      | Shift                                                                                          |
 
 The UI always shows keys with these symbols, already translated for the platform it runs on (mac: `⌘Z`, Windows / Linux: `⌃Z`); tooltip spells the key names out in words.
 
@@ -1480,74 +1481,74 @@ Which shortcut fires depends on where the focus is and which tool is active. Eac
 
 **Everywhere**
 
-| keys          | action           | context    | browser | explanation                                                                                     |
-| ------------- | ---------------- | ---------- | ------- | ----------------------------------------------------------------------------------------------- |
-| `⌘Z`          | undo             | everywhere |         | one shared history for canvas and ace (§4.3); a whole drag or a burst of typing is one step       |
-| `⇧⌘Z`, `⌘Y`   | redo             | everywhere |         | re-applies the undone step; any new edit clears what could be redone                             |
-| `?` (`⇧/`)    | show shortcuts   | canvas     |         | opens the Shortcuts tab (§6.5); in ace `?` is just a character                                   |
+| keys        | action         | context    | browser | explanation                                                                                 |
+| ----------- | -------------- | ---------- | ------- | ------------------------------------------------------------------------------------------- |
+| `⌘Z`        | undo           | everywhere |         | one shared history for canvas and ace (§4.3); a whole drag or a burst of typing is one step |
+| `⇧⌘Z`, `⌘Y` | redo           | everywhere |         | re-applies the undone step; any new edit clears what could be redone                        |
+| `?` (`⇧/`)  | show shortcuts | canvas     |         | opens the Shortcuts tab (§6.5); in ace `?` is just a character                              |
 
 **Canvas — any tool**
 
-| keys                  | action                 | context | browser   | explanation                                                                         |
-| --------------------- | ---------------------- | ------- | --------- | ----------------------------------------------------------------------------------- |
-| `V`                   | select tool            | canvas  |           | pick, move and transform whole objects                                              |
-| `A`                   | node tool              | canvas  |           | edit anchors and handles of the selected path                                       |
-| `P`                   | pen tool               | canvas  |           | draw a new path point by point                                                      |
-| `T`                   | text tool              | canvas  |           | click to place text and type (§4.15); while typing, no canvas shortcut fires — keys go to the text |
-| `R` / `E` / `L`       | rectangle / ellipse / line tool | canvas |      | draw a new primitive by dragging                                                    |
-| `Esc`                 | step back              | canvas  |           | cancels a drag in progress; else leaves node editing / group; else clears selection |
-| `⌘`+wheel             | zoom at cursor         | canvas  | overrides | page zoom is suppressed over the canvas only                                        |
-| `Space`+drag          | pan                    | canvas  | overrides | page does not scroll while Space is held on canvas                                  |
-| `⌘0`                  | fit drawing to view    | canvas  | overrides | browser "reset zoom" suppressed on canvas                                           |
-| `⌘C` / `⌘X` / `⌘V`    | copy / cut / paste     | canvas  |           | via clipboard events (rule 4); selection travels as SVG text, pastes into other apps too |
+| keys               | action                          | context | browser   | explanation                                                                                        |
+| ------------------ | ------------------------------- | ------- | --------- | -------------------------------------------------------------------------------------------------- |
+| `V`                | select tool                     | canvas  |           | pick, move and transform whole objects                                                             |
+| `A`                | node tool                       | canvas  |           | edit anchors and handles of the selected path                                                      |
+| `P`                | pen tool                        | canvas  |           | draw a new path point by point                                                                     |
+| `T`                | text tool                       | canvas  |           | click to place text and type (§4.15); while typing, no canvas shortcut fires — keys go to the text |
+| `R` / `E` / `L`    | rectangle / ellipse / line tool | canvas  |           | draw a new primitive by dragging                                                                   |
+| `Esc`              | step back                       | canvas  |           | cancels a drag in progress; else leaves node editing / group; else clears selection                |
+| `⌘`+wheel          | zoom at cursor                  | canvas  | overrides | page zoom is suppressed over the canvas only                                                       |
+| `Space`+drag       | pan                             | canvas  | overrides | page does not scroll while Space is held on canvas                                                 |
+| `⌘0`               | fit drawing to view             | canvas  | overrides | browser "reset zoom" suppressed on canvas                                                          |
+| `⌘C` / `⌘X` / `⌘V` | copy / cut / paste              | canvas  |           | via clipboard events (rule 4); selection travels as SVG text, pastes into other apps too           |
 
 **Select tool — whole objects**
 
-| keys                  | action                    | context | browser   | explanation                                                              |
-| --------------------- | ------------------------- | ------- | --------- | ------------------------------------------------------------------------ |
-| click                 | select object             | select  |           | replaces current selection                                               |
-| `⇧`+click             | add / remove from selection | select |          | toggles that one object                                                  |
-| drag on empty canvas  | marquee select            | select  |           | selects everything the rectangle touches; with `⇧` adds to selection     |
-| double click          | go inside                 | select  |           | on a group: enter it (select its children); on a path: switch to node tool |
-| `⌘A`                  | select all                | select  | overrides | all objects of the current group level, not the page text                |
-| `⌘D`                  | duplicate                 | select  | overrides | copy placed slightly offset, becomes the selection                       |
-| `⌘G`                  | group                     | select  | overrides | wraps selection in `<g>`                                                 |
-| `⇧⌘G`                 | ungroup                   | select  | overrides | removes the `<g>`, its transform is pushed to the children               |
-| `⌘]` / `⌘[`           | bring forward / send backward | select | overrides | moves object one step in drawing order                                  |
-| `Delete`, `Backspace` | delete selection          | select  |           |                                                                          |
-| arrows                | nudge                     | select  |           | by `nudge.small`; page does not scroll                                   |
-| `⇧`+arrows            | big nudge                 | select  |           | by `nudge.big`                                                           |
-| `⇧`+drag              | constrain                 | select  |           | move along 45° steps; while scaling keeps proportions                    |
+| keys                  | action                        | context | browser   | explanation                                                                |
+| --------------------- | ----------------------------- | ------- | --------- | -------------------------------------------------------------------------- |
+| click                 | select object                 | select  |           | replaces current selection                                                 |
+| `⇧`+click             | add / remove from selection   | select  |           | toggles that one object                                                    |
+| drag on empty canvas  | marquee select                | select  |           | selects everything the rectangle touches; with `⇧` adds to selection       |
+| double click          | go inside                     | select  |           | on a group: enter it (select its children); on a path: switch to node tool |
+| `⌘A`                  | select all                    | select  | overrides | all objects of the current group level, not the page text                  |
+| `⌘D`                  | duplicate                     | select  | overrides | copy placed slightly offset, becomes the selection                         |
+| `⌘G`                  | group                         | select  | overrides | wraps selection in `<g>`                                                   |
+| `⇧⌘G`                 | ungroup                       | select  | overrides | removes the `<g>`, its transform is pushed to the children                 |
+| `⌘]` / `⌘[`           | bring forward / send backward | select  | overrides | moves object one step in drawing order                                     |
+| `Delete`, `Backspace` | delete selection              | select  |           |                                                                            |
+| arrows                | nudge                         | select  |           | by `nudge.small`; page does not scroll                                     |
+| `⇧`+arrows            | big nudge                     | select  |           | by `nudge.big`                                                             |
+| `⇧`+drag              | constrain                     | select  |           | move along 45° steps; while scaling keeps proportions                      |
 
 **Node tool — anchors and handles (§5)**
 
-| keys                  | action                     | context | browser   | explanation                                                                     |
-| --------------------- | -------------------------- | ------- | --------- | ------------------------------------------------------------------------------- |
-| click / `⇧`+click     | select anchor / add to selection | node |         |                                                                                 |
-| drag anchor or handle | move it                    | node    |           | handle of a `symmetric` / `smooth` anchor moves its partner by the rule         |
-| drag on a segment, or double click it | add anchor   | node    |           | shape stays the same, new anchor appears under the cursor                       |
-| `Delete`, `Backspace` | delete anchor / handle     | node    |           | selected anchor is removed; selected handle is removed (side becomes straight)  |
-| `⌥`+click anchor      | delete anchor              | node    |           | mouse way of the above (`⌃`+click also works on Windows / Linux only)           |
-| double click anchor   | toggle sharp ⇄ curved      | node    |           | no handles ⇄ symmetric handles                                                  |
-| `1` / `2` / `3`       | node type symmetric / smooth / corner | node |   | applied to all selected anchors; handles are repositioned to match the type     |
-| `⌥`+drag handle       | move one handle alone      | node    |           | breaks the link, anchor becomes `corner`                                        |
-| `⌥`+drag from anchor  | pull out a missing handle  | node    |           | for an anchor with a straight side                                              |
-| `⇧`+drag              | constrain to 45° steps     | node    |           | angle measured on screen                                                        |
-| arrows / `⇧`+arrows   | nudge selected anchors     | node    |           | by `nudge.small` / `nudge.big`                                                  |
-| `⌘A`                  | select all anchors of the path | node | overrides |                                                                                |
+| keys                                  | action                                | context | browser   | explanation                                                                    |
+| ------------------------------------- | ------------------------------------- | ------- | --------- | ------------------------------------------------------------------------------ |
+| click / `⇧`+click                     | select anchor / add to selection      | node    |           |                                                                                |
+| drag anchor or handle                 | move it                               | node    |           | handle of a `symmetric` / `smooth` anchor moves its partner by the rule        |
+| drag on a segment, or double click it | add anchor                            | node    |           | shape stays the same, new anchor appears under the cursor                      |
+| `Delete`, `Backspace`                 | delete anchor / handle                | node    |           | selected anchor is removed; selected handle is removed (side becomes straight) |
+| `⌥`+click anchor                      | delete anchor                         | node    |           | mouse way of the above (`⌃`+click also works on Windows / Linux only)          |
+| double click anchor                   | toggle sharp ⇄ curved                 | node    |           | no handles ⇄ symmetric handles                                                 |
+| `1` / `2` / `3`                       | node type symmetric / smooth / corner | node    |           | applied to all selected anchors; handles are repositioned to match the type    |
+| `⌥`+drag handle                       | move one handle alone                 | node    |           | breaks the link, anchor becomes `corner`                                       |
+| `⌥`+drag from anchor                  | pull out a missing handle             | node    |           | for an anchor with a straight side                                             |
+| `⇧`+drag                              | constrain to 45° steps                | node    |           | angle measured on screen                                                       |
+| arrows / `⇧`+arrows                   | nudge selected anchors                | node    |           | by `nudge.small` / `nudge.big`                                                 |
+| `⌘A`                                  | select all anchors of the path        | node    | overrides |                                                                                |
 
 **Draw tools — pen and shapes**
 
-| keys             | action                | context | browser | explanation                                                   |
-| ---------------- | --------------------- | ------- | ------- | ------------------------------------------------------------- |
-| click            | add corner anchor     | draw    |         | pen: straight segment to the new point                        |
-| click + drag     | add curved anchor     | draw    |         | pen: drag pulls symmetric handles out                         |
-| click first anchor | close the path      | draw    |         | pen                                                           |
-| `Enter`          | finish path open      | draw    |         | pen: ends drawing without closing                             |
-| `Esc`            | cancel                | draw    |         | discards the shape being drawn                                |
-| `Backspace`      | remove last anchor    | draw    |         | pen: step back one point while drawing                        |
-| `⇧`+drag         | constrain             | draw    |         | square / circle / 45° line; pen: 45° steps                    |
-| `⌥`+drag         | draw from centre      | draw    |         | rectangle / ellipse grow around the starting point            |
+| keys               | action             | context | browser | explanation                                        |
+| ------------------ | ------------------ | ------- | ------- | -------------------------------------------------- |
+| click              | add corner anchor  | draw    |         | pen: straight segment to the new point             |
+| click + drag       | add curved anchor  | draw    |         | pen: drag pulls symmetric handles out              |
+| click first anchor | close the path     | draw    |         | pen                                                |
+| `Enter`            | finish path open   | draw    |         | pen: ends drawing without closing                  |
+| `Esc`              | cancel             | draw    |         | discards the shape being drawn                     |
+| `Backspace`        | remove last anchor | draw    |         | pen: step back one point while drawing             |
+| `⇧`+drag           | constrain          | draw    |         | square / circle / 45° line; pen: 45° steps         |
+| `⌥`+drag           | draw from centre   | draw    |         | rectangle / ellipse grow around the starting point |
 
 ### 6.5 Shortcuts tab
 
@@ -1596,11 +1597,27 @@ Tests: `shortcuts.lib.test.ts` (pure) — key string parsing, platform translati
     "anchorSizePx": 8,
     "handleSizePx": 6,
     "hitTolerancePx": 6,
-    "colors": { "anchor": "#1a73e8", "handle": "#1a73e8", "selection": "#1a73e8", "guide": "#e8710a", "canvasBorder": "#9aa0a6" }
+    "colors": {
+      "anchor": "#1a73e8",
+      "handle": "#1a73e8",
+      "selection": "#1a73e8",
+      "guide": "#e8710a",
+      "canvasBorder": "#9aa0a6"
+    }
   },
   "nodeType": { "angleToleranceDeg": 1, "lengthTolerancePct": 1 },
   "snap": { "grid": 0, "angleDeg": 45, "distancePx": 6 },
-  "viewport": { "zoomMin": 0.1, "zoomMax": 64, "zoomStep": 1.2, "fitPaddingPx": 24, "minWindowWidthPx": 1024, "gridVisible": false, "frameBorderVisible": true, "showOutsideFrame": false, "background": "checker" },
+  "viewport": {
+    "zoomMin": 0.1,
+    "zoomMax": 64,
+    "zoomStep": 1.2,
+    "fitPaddingPx": 24,
+    "minWindowWidthPx": 1024,
+    "gridVisible": false,
+    "frameBorderVisible": true,
+    "showOutsideFrame": false,
+    "background": "checker"
+  },
   "pathops": { "flattenTolerance": 0.25, "simplifyTolerance": 0.5 },
   "filter": {
     "shadow": { "dx": 0.5, "dy": 0.5, "blur": 0.5, "color": "#000000", "opacity": 0.4 },
@@ -1609,7 +1626,17 @@ Tests: `shortcuts.lib.test.ts` (pure) — key string parsing, platform translati
     "max": { "offset": 8, "blur": 8 }
   },
   "text": {
-    "fonts": ["Inter", "Arial", "Helvetica", "Georgia", "Times New Roman", "Courier New", "sans-serif", "serif", "monospace"],
+    "fonts": [
+      "Inter",
+      "Arial",
+      "Helvetica",
+      "Georgia",
+      "Times New Roman",
+      "Courier New",
+      "sans-serif",
+      "serif",
+      "monospace"
+    ],
     "defaultFont": "sans-serif",
     "sizes": [4, 6, 8, 10, 12, 16, 24],
     "defaultSize": 6,
@@ -1635,15 +1662,15 @@ Tests: `shortcuts.lib.test.ts` (pure) — key string parsing, platform translati
 
 **What belongs in config**
 
-| kind                       | examples                                                                  |
-| -------------------------- | ------------------------------------------------------------------------- |
-| presets offered to the user | stroke widths, dash patterns, palette, new document size                  |
-| defaults for new objects   | fill, stroke, width, linecap, linejoin                                    |
-| sizes and tolerances       | handle sizes, hit tolerance, click tolerance, snap distance, node type tolerances, flatten / simplify tolerance |
-| limits                     | zoom range, history length, URL warning length, max precision             |
-| timings                    | debounces, typing pause, double click                                     |
-| look of editor graphics    | overlay colours, grid visibility, ace theme and font size                 |
-| key bindings               | every shortcut                                                            |
+| kind                        | examples                                                                                                        |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| presets offered to the user | stroke widths, dash patterns, palette, new document size                                                        |
+| defaults for new objects    | fill, stroke, width, linecap, linejoin                                                                          |
+| sizes and tolerances        | handle sizes, hit tolerance, click tolerance, snap distance, node type tolerances, flatten / simplify tolerance |
+| limits                      | zoom range, history length, URL warning length, max precision                                                   |
+| timings                     | debounces, typing pause, double click                                                                           |
+| look of editor graphics     | overlay colours, grid visibility, ace theme and font size                                                       |
+| key bindings                | every shortcut                                                                                                  |
 
 **What does not belong there**
 
@@ -1680,6 +1707,7 @@ Tests: `shortcuts.lib.test.ts` (pure) — key string parsing, platform translati
    - node tests do not fetch: they read the file with `node:fs` and call `validateConfig` directly
 
    `validateConfig` **validates** it (types, ranges, known keys, valid key-binding syntax, duplicate shortcuts) and merges over built-in defaults. Missing key → default; wrong value → clear error on the page naming the key (`alert-webcomponent`), not a silent fallback.
+
 2. Loaded once in the page script (`index.ts`, `[tool].ts`). **Libs never import `config.json` themselves** — they receive the values they need as `options` argument of their functions / `mount()`. Pure core stays pure, tests pass whatever values they want (e.g. tolerance edges).
 3. Each case study page shows the config values it uses in a small "Config" tab of its Reference modal, and its playground lets them be overridden live (sliders), so the effect of a value can be seen before it is written into `config.json`.
 
@@ -1704,14 +1732,14 @@ Stroke UI shows presets as buttons plus free numeric input and `+` / `−` stepp
 
 One setup for both local and GitHub Actions; the only difference is driven by the `CI` env var (set automatically by GitHub Actions).
 
-| concern        | local (`xx e2e`)                           | GitHub Actions                                   |
-| -------------- | ------------------------------------------ | ------------------------------------------------ |
-| mode           | **always headed**                          | headless (runner has no display)                 |
-| server         | reuse running `xx dev` or start `server.ts` | started by Playwright `webServer`                |
-| retries        | 0                                          | 2                                                |
-| `test.only`    | allowed                                    | forbidden (`forbidOnly`)                         |
-| workers        | default                                    | 1                                                |
-| artifacts      | html report opened on failure              | `playwright-report/` + traces uploaded on failure |
+| concern     | local (`xx e2e`)                            | GitHub Actions                                    |
+| ----------- | ------------------------------------------- | ------------------------------------------------- |
+| mode        | **always headed**                           | headless (runner has no display)                  |
+| server      | reuse running `xx dev` or start `server.ts` | started by Playwright `webServer`                 |
+| retries     | 0                                           | 2                                                 |
+| `test.only` | allowed                                     | forbidden (`forbidOnly`)                          |
+| workers     | default                                     | 1                                                 |
+| artifacts   | html report opened on failure               | `playwright-report/` + traces uploaded on failure |
 
 `playwright.config.ts` essentials:
 
@@ -1786,40 +1814,40 @@ Every case study's e2e starts from the same smoke checks: page loads · no conso
 
 Not "all foundations first, features later". Each phase is a **slice that ends in something you can open and try**, and a lib is built when its first user needs it — so no interface is designed before anything uses it, and there is never a long stretch with nothing to look at. Inside a phase the modules are listed in build order.
 
-| phase | modules, in build order                                                                                                           | what you can try at the end                                                                      |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| P1    | tooling and pipeline                                                                                                              | an empty dashboard, deployed to GitHub Pages by a green pipeline                                  |
-| P2    | `geometry` (only what is needed) → `coords` → `overlay` → `pathdata` → `bezier`                                                    | `bezier.html` fully usable on its own: edit anchors and handles of a path, also inside transformed groups |
-| P3    | `sanitize` → `document` → `viewport` → `problems`; `index.html` layout with ace                                                    | main editor: paste an SVG → drawn safely on the canvas with its frame; text edits are morphed in; errors show in Problems |
-| P4    | `history` → `urlstate` → `shortcuts` → `actions` registry → `fileio`                                                               | undo / redo from both panes; the link restores the document; Shortcuts tab; open, download, copy  |
-| P5    | `bezier` wired into `index.ts` → `selection` → `tree`                                                                              | edit any path of a pasted icon in the real editor; select through canvas or Layers                |
-| P6    | `pen` → `shapes` → `transform` → `opaque` → `clipboard`                                                                            | draw new paths and shapes, move / scale / rotate, copy and paste; elements without a tool handled as sealed boxes |
-| P7    | `styleprop` → `color` → `style` → `paint` → `text` → `filter`                                                                      | full control of fill, stroke, gradients; text tool; shadow / glow / blur effects                 |
-| P8    | `pathops` → `intersect` → `clipmask`                                                                                               | split, join, reverse, simplify, flatten; clip paths and masks                                    |
-| P9    | `boolean` → `offset`                                                                                                              | union, difference, intersection, exclusion; parallel paths                                       |
-| P10   | whole-editor flows, README                                                                                                        | the finished editor, with tests that walk through it end to end                                  |
+| phase | modules, in build order                                                         | what you can try at the end                                                                                               |
+| ----- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| P1    | tooling and pipeline                                                            | an empty dashboard, deployed to GitHub Pages by a green pipeline                                                          |
+| P2    | `geometry` (only what is needed) → `coords` → `overlay` → `pathdata` → `bezier` | `bezier.html` fully usable on its own: edit anchors and handles of a path, also inside transformed groups                 |
+| P3    | `sanitize` → `document` → `viewport` → `problems`; `index.html` layout with ace | main editor: paste an SVG → drawn safely on the canvas with its frame; text edits are morphed in; errors show in Problems |
+| P4    | `history` → `urlstate` → `shortcuts` → `actions` registry → `fileio`            | undo / redo from both panes; the link restores the document; Shortcuts tab; open, download, copy                          |
+| P5    | `bezier` wired into `index.ts` → `selection` → `tree`                           | edit any path of a pasted icon in the real editor; select through canvas or Layers                                        |
+| P6    | `pen` → `shapes` → `transform` → `opaque` → `clipboard`                         | draw new paths and shapes, move / scale / rotate, copy and paste; elements without a tool handled as sealed boxes         |
+| P7    | `styleprop` → `color` → `style` → `paint` → `text` → `filter`                   | full control of fill, stroke, gradients; text tool; shadow / glow / blur effects                                          |
+| P8    | `pathops` → `intersect` → `clipmask`                                            | split, join, reverse, simplify, flatten; clip paths and masks                                                             |
+| P9    | `boolean` → `offset`                                                            | union, difference, intersection, exclusion; parallel paths                                                                |
+| P10   | whole-editor flows, README                                                      | the finished editor, with tests that walk through it end to end                                                           |
 
-- [ ] **P1 tooling and pipeline**
+- [x] **P1 tooling and pipeline**
   - [x] `.nvmrc` + `.tool-versions` (node 26.15.1, pnpm 10.33.0)
   - [x] `typescript`, `tsconfig.json`, `tsconfig.build.json`, `package.json` `"type": "module"`
   - [x] `server.ts`, `dev.sh`, `transpilation.sh`
   - [x] `.gitignore` (`*.js`, `!gitignore.js`)
-  - [ ] `xx` commands (`xx` skill), prettier (`prettier` skill, local only)
-  - [ ] `config.ts` (`loadConfig` with `fetch`, validation) + first `config.json`
-  - [ ] Playwright: `@playwright/test`, `playwright.config.ts`, `xx e2e`, one trivial test
-  - [ ] importmap + `thirdparty.json` for npm packages, **smoke test of the whole setup** (`.ts` importing `.ts`, a package through importmap, `LZString` classic script, config, CSP hash, same lib in `node --test`)
-  - [ ] `common.css` (Inter), `common.ts` (shared header), `casestudies.ts` registry + `dashboard.html` (§3.1)
-  - [ ] `.deployignore`, `site.sh`, `xx site` / `xx site:list`
-  - [ ] workflow `pages.yml` (type → build → test → deploy) + `github-actions-fix`
-- [ ] **P2 bezier standalone** — `geometry` (minimal), `coords` (§4.4), `overlay` (§4.6), `pathdata` (§4.2), `bezier` (§5); each with its case study page, error gallery and tests before the next one starts
-- [ ] **P3 document on screen** — `sanitize` (§4.1, before anything is rendered from user input), `document` (§1 "Sync"), `viewport` (§4.9), `problems` (§4.14); `index.html` three-column layout with ace (`ace-editor-web-component` skill), CSP meta on every page
-- [ ] **P4 state and files** — `history` (§4.3), `urlstate`, `shortcuts` (§6), `actions` registry with one-way flag (§4.13), `fileio` (§4.11)
-- [ ] **P5 path editing in the editor** — `bezier` wired into `index.ts`, `selection`, `tree` (§4.10)
-- [ ] **P6 create and arrange** — `pen` (§4.12), `shapes`, `transform`, `opaque` (§4.16), `clipboard`
-- [ ] **P7 paint, text and effects** — `styleprop` (§4.8, first), `color`, `style` (stroke + fill), `paint`, `text` (§4.15), `filter` (§4.17)
-- [ ] **P8 path operations** — `pathops` (incl. flatten / simplify), `intersect`, `clipmask`
-- [ ] **P9 boolean geometry** — `boolean`, `offset` (library-or-own decision taken here)
-- [ ] **P10 whole-editor flows** — only the tests that cannot exist earlier: flows through the assembled editor (paste → edit → undo → reload from URL; import / export round trips; shortcuts across panels); README. All other testing has already happened, module by module (see "How the work proceeds" above). There is no separate "polish" phase: demo animations and tests are part of "done" for each module
+  - [x] `xx` commands (`xx` skill), prettier (`prettier` skill, local only)
+  - [x] `config.ts` (`loadConfig` with `fetch`, validation) + first `config.json`
+  - [x] Playwright: `@playwright/test`, `playwright.config.ts`, `xx e2e`, one trivial test
+  - [x] importmap + `thirdparty.json` for npm packages, **smoke test of the whole setup** (`.ts` importing `.ts`, a package through importmap, `LZString` classic script, config, CSP hash, same lib in `node --test`)
+  - [x] `common.css` (Inter), `common.ts` (shared header), `casestudies.ts` registry + `dashboard.html` (§3.1)
+  - [x] `.deployignore`, `site.sh`, `xx site` / `xx site:list`
+  - [x] workflow `pages.yml` (type → build → test → deploy) + `github-actions-fix`
+- [x] **P2 bezier standalone** — `geometry` (minimal), `coords` (§4.4), `overlay` (§4.6), `pathdata` (§4.2), `bezier` (§5); each with its case study page, error gallery and tests before the next one starts
+- [x] **P3 document on screen** — `sanitize` (§4.1, before anything is rendered from user input), `document` (§1 "Sync"), `viewport` (§4.9), `problems` (§4.14); `index.html` three-column layout with ace (`ace-editor-web-component` skill), CSP meta on every page
+- [x] **P4 state and files** — `history` (§4.3), `urlstate`, `shortcuts` (§6), `actions` registry with one-way flag (§4.13), `fileio` (§4.11)
+- [x] **P5 path editing in the editor** — `bezier` wired into `index.ts`, `selection`, `tree` (§4.10)
+- [x] **P6 create and arrange** — `pen` (§4.12), `shapes`, `transform`, `opaque` (§4.16), `clipboard`
+- [x] **P7 paint, text and effects** — `styleprop` (§4.8, first), `color`, `style` (stroke + fill), `paint`, `text` (§4.15), `filter` (§4.17)
+- [x] **P8 path operations** — `pathops` (incl. flatten / simplify), `intersect`, `clipmask`
+- [x] **P9 boolean geometry** — `boolean`, `offset` (library-or-own decision taken here)
+- [x] **P10 whole-editor flows** — only the tests that cannot exist earlier: flows through the assembled editor (paste → edit → undo → reload from URL; import / export round trips; shortcuts across panels); README. All other testing has already happened, module by module (see "How the work proceeds" above). There is no separate "polish" phase: demo animations and tests are part of "done" for each module
 
 ---
 
@@ -1827,13 +1855,30 @@ Not "all foundations first, features later". Each phase is a **slice that ends i
 
 Nothing blocks the start of work. Decided on 2026-12-30:
 
-| topic                 | decision                                                                                                                                             |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ace editor source     | from `node_modules` (package `ace-builds`, ready classic scripts), listed in `thirdparty.json` like the other packages — works offline, `script-src 'self'` stays enough; wiring per `ace-editor-web-component` skill |
-| filters               | preset effects only — `filter` case study (§4.17); custom filters stay untouched                                                                      |
-| text to outlines      | **not planned.** Deferred until there is a real need; it would require a font-parsing library and font files shipped with the editor                  |
-| boolean / offset      | library or own implementation is decided **in P9**, when the need is concrete — not before                                                            |
-| elements without tool | opaque: kept sealed, move / scale / remove only (§4.16); animations paused on canvas while editing; program-specific attributes dropped and reported  |
-| error icon (Problems tab) | `bxs:error`, saved as `svg/bxs-error.svg` (§4.14)                                                                                                 |
+| topic                     | decision                                                                                                                                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ace editor source         | from `node_modules` (package `ace-builds`, ready classic scripts), listed in `thirdparty.json` like the other packages — works offline, `script-src 'self'` stays enough; wiring per `ace-editor-web-component` skill |
+| filters                   | preset effects only — `filter` case study (§4.17); custom filters stay untouched                                                                                                                                      |
+| text to outlines          | **not planned.** Deferred until there is a real need; it would require a font-parsing library and font files shipped with the editor                                                                                  |
+| boolean / offset          | `paper` (paper.js core, MIT, one classic script, no eval, no dependencies), given to `boolean.lib.ts` as an argument; offset is built on it. Intersections are our own (`intersect.lib.ts`)                           |
+| elements without tool     | opaque: kept sealed, move / scale / remove only (§4.16); animations paused on canvas while editing; program-specific attributes dropped and reported                                                                  |
+| error icon (Problems tab) | `bxs:error`, saved as `svg/bxs-error.svg` (§4.14)                                                                                                                                                                     |
 
 Nothing is left open.
+
+### Differences between this plan and what was built
+
+Found out while building, each one covered by a test:
+
+- frame of the document: Chrome ignores CSS `width` on a nested `<svg>`, so the size comes from one more `<svg>` of the editor between the host and the document (`viewport.lib.ts`)
+- undo to identical text needs correcting the order of attributes after morphing (`align()` in `document.lib.ts`)
+- shadow DOM (plan A of §4.6) works, plan B was not needed
+- tolerance of node types is 2° and 2%: with 1 rounded numbers of short handles flipped the type
+- one history step of the source and of the canvas holds text only, selection is not a part of it
+- every shortcut has default keys in code, `shortcuts` in `config.json` changes them (`[]` switches one off); arrows and mouse gestures can't be changed
+- `clipboard`, `color`, `style` and `offset` have no `*.lib.ts` of their own, `casestudies.ts` says where their code is
+- pasting a whole SVG on the canvas adds its elements and the message about it has "Replace the document": there is no question before pasting, and one undo brings everything back. Elements get a group with the look of their `<svg>` when it is different here
+- gradients are edited in the panel and with handles on the canvas, patterns only in the panel (stripes, dots, grid, checks; angle, scale and colors of any pattern); shapes of an own tile are drawn in the source
+- offset has round or sharp outer corners (`pathops.corners`), tips longer than 4 distances stay round
+- "resize on canvas" changes also `width` / `height` when the document has them, otherwise the drawing would be stretched
+- tooltips use a small own helper: the recommended polyfill comes from a CDN, which the security policy forbids

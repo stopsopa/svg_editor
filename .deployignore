@@ -1,0 +1,26 @@
+# What is NOT deployed to GitHub Pages (gitignore syntax, read by gitignore.js, see site.sh)
+# Written as an allowlist: everything is ignored first, then what should ship is let back in.
+# See the result without copying anything: xx "site list"
+
+# 1. nothing ships by default
+/*
+
+# 2. pages, their styles and generated scripts
+!/*.html
+!/*.css
+!/*.js
+!/config.json
+
+# 3. shared components and icons
+!/ui/
+!/queryparams/
+!/svg/
+
+# 4. but never these, even though they match above
+*.ts
+/gitignore.js
+/server.js
+/xx.js
+/*.test.js
+/*.e2e.js
+/*.config.js

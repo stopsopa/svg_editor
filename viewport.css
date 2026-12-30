@@ -1,0 +1,83 @@
+/* Backgrounds of the canvas (view only) and the panel with the two groups of controls, see viewport.panel.ts */
+.canvas {
+  &[data-background="checker"] {
+    background: repeating-conic-gradient(#f3f4f6 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+  }
+
+  &[data-background="white"] {
+    background: #fff;
+  }
+
+  &[data-background="dark"] {
+    background: #303134;
+  }
+}
+
+.viewport-playground {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 16px;
+
+  .stage {
+    height: 520px;
+  }
+}
+
+.viewport-panel {
+  font-size: 13px;
+
+  fieldset {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border: 1px solid;
+    border-radius: 8px;
+
+    &.part-of-file {
+      border-color: #1a73e8;
+      background: #e8f0fe;
+    }
+
+    &.only-view {
+      border-color: #bdc1c6;
+      border-style: dashed;
+      background: #f8f9fa;
+    }
+
+    legend {
+      font-weight: 600;
+      padding: 0 6px;
+    }
+
+    p {
+      margin: 0 0 8px;
+      color: #5f6368;
+    }
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+
+    > label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    input[type="text"] {
+      width: 54px;
+      padding: 3px 5px;
+      border: 1px solid #bdc1c6;
+      border-radius: 4px;
+      font: inherit;
+    }
+
+    select {
+      font: inherit;
+      padding: 2px;
+    }
+  }
+}

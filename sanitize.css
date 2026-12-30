@@ -1,0 +1,30 @@
+.sanitize-playground {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+
+  textarea {
+    font:
+      13px ui-monospace,
+      Menlo,
+      monospace;
+    padding: 10px;
+    border: 1px solid #dadce0;
+    border-radius: 6px;
+    resize: vertical;
+  }
+
+  pre {
+    margin: 0;
+  }
+}
+
+.sanitize-text {
+  padding: 10px;
+  background: #fff;
+  height: 100%;
+  overflow: auto;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  word-break: break-word;
+}

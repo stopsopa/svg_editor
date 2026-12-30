@@ -1,0 +1,87 @@
+/**
+ * What every page does the same way:
+ *   1. renders the shared header from casestudies.ts, so no page is a dead end
+ *   2. downloads config.json and only then starts the page
+ *   3. when anything of that fails: shows a blocking message instead of a half working page
+ *
+ * Usage in [tool].ts:
+ *   startPage("coords", (config) => { ... });
+ */
+import { caseStudies } from "./casestudies.ts";
+import { loadConfig, type Config } from "./config.ts";
+import "./ui/modal.ts";
+
+export function byTestId<T extends Element = HTMLElement>(id: string, root: ParentNode = document): T {
+  const element = root.querySelector<T>(`[data-testid="${id}"]`);
+
+  if (element === null) {
+    throw new Error(`element data-testid="${id}" doesn't exist`);
+  }
+
+  return element;
+}
+
+export function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+export function showFatal(error: unknown): void {
+  console.error(error);
+
+  const box = document.createElement("div");
+
+  box.className = "fatal";
+
+  box.dataset.testid = "fatal";
+
+  box.setAttribute("role", "alert");
+
+  box.textContent = `This page cannot start. ${error instanceof Error ? error.message : String(error)}`;
+
+  document.body.prepend(box);
+}
+
+function link(href: string, text: string, testid: string): string {
+  return `<a class="gcp-css secondary" href="${href}" data-testid="${testid}">${escapeHtml(text)}</a>`;
+}
+
+function renderHeader(slug: string): void {
+  const pages = caseStudies.filter((s) => s.kind === "case study" && (s.status === "done" || s.slug === slug));
+
+  const i = pages.findIndex((s) => s.slug === slug);
+
+  const previous = pages[i - 1];
+
+  const next = pages[i + 1];
+
+  const header = document.createElement("header");
+
+  header.className = "page-header gcp-small";
+
+  header.innerHTML = `
+    ${link("./dashboard.html", "← dashboard", "header-dashboard")}
+    <h1>${escapeHtml(pages[i].title)}</h1>
+    ${previous ? link(`./${previous.slug}.html`, `‹ ${previous.title}`, "header-previous") : ""}
+    ${next ? link(`./${next.slug}.html`, `${next.title} ›`, "header-next") : ""}
+    ${link("./index.html", "editor", "header-editor")}
+  `;
+
+  document.body.prepend(header);
+}
+
+export async function startPage(slug: string | null, start: (config: Config) => void | Promise<void>): Promise<void> {
+  try {
+    if (slug !== null) {
+      renderHeader(slug);
+    }
+
+    const config = await loadConfig();
+
+    await start(config);
+
+    // signal for tests: everything is mounted
+    document.documentElement.dataset.ready = "true";
+  } catch (error) {
+    showFatal(error);
+  }
+}
