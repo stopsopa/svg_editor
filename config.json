@@ -1,9 +1,5 @@
 {
   "document": {
-    "newSize": {
-      "width": 24,
-      "height": 24
-    },
     "sizePresets": [16, 24, 32, 48, 512],
     "fitPadding": 0,
     "currentColorPreview": "#1f1f1f"

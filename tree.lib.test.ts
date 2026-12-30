@@ -2,7 +2,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert";
 import { createActions } from "./actions.lib.ts";
-import { emptyDocument, fileNameFor, refuseFile } from "./fileio.lib.ts";
+import { fileNameFor, refuseFile } from "./fileio.lib.ts";
 import { labelOf, refuseId, refuseMove, renameInCss, renameInValue, type NodeLike } from "./tree.lib.ts";
 
 const node = (
@@ -55,15 +55,13 @@ describe("tree", () => {
 });
 
 describe("fileio", () => {
-  it("names, refusing, empty document", () => {
+  it("names, refusing", () => {
     assert.strictEqual(fileNameFor("logo", "My Logo", "icon.svg"), "logo.svg");
     assert.strictEqual(fileNameFor(null, " Żółty / ptak ", "icon.svg"), "Żółty-ptak.svg");
     assert.strictEqual(fileNameFor("", "../..", "icon.svg"), "icon.svg");
     assert.strictEqual(refuseFile({ name: "a.SVG", size: 5, type: "" }, 10), null);
     assert.match(refuseFile({ name: "a.png", size: 5, type: "image/png" }, 10) as string, /not an SVG/);
     assert.match(refuseFile({ name: "a.svg", size: 11, type: "" }, 10) as string, /too big/);
-    assert.match(emptyDocument(24, 12.5), /viewBox="0 0 24 12.5"/);
-    assert.throws(() => emptyDocument(0, 5));
   });
 });
 

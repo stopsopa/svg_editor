@@ -2,7 +2,18 @@
  * Select tool: picking with the mouse, marquee, moving, handles for scaling and rotating.
  * Calculations are in selection.lib.ts and transform.lib.ts.
  */
-import { boxOf, distance, rotation, snapAngle, subtract, unionBox, type Point, type Rect } from "./geometry.lib.ts";
+import {
+  apply,
+  boxOf,
+  distance,
+  invert,
+  rotation,
+  snapAngle,
+  subtract,
+  unionBox,
+  type Point,
+  type Rect,
+} from "./geometry.lib.ts";
 import { drawHandle, followPointer, svgElement, type Overlay } from "./overlay.lib.ts";
 import { pickAt, pickInside, type Selection } from "./selection.lib.ts";
 import type { Shortcut } from "./shortcuts.lib.ts";
@@ -12,6 +23,8 @@ import {
   lineEnds,
   moveElement,
   moveLineEnd,
+  ownBox,
+  resizeElement,
   rotationAngle,
   scaleFromHandle,
   screenBox,
@@ -19,6 +32,7 @@ import {
   transformElement,
   type Corner,
   type LineEnd,
+  type OwnBox,
   type Precision,
   type Snapshot,
 } from "./transform.lib.ts";
@@ -52,6 +66,9 @@ export type SelectController = {
 const CORNERS: [Corner, number, number][] = [
   ["nw", 0, 0], ["n", 0.5, 0], ["ne", 1, 0], ["e", 1, 0.5], ["se", 1, 1], ["s", 0.5, 1], ["sw", 0, 1], ["w", 0, 0.5],
 ]; // prettier-ignore
+
+/** space for the handles around small elements */
+const PAD = 6;
 
 const SNAP = 5; // degrees are multiplied by it for rotation with shift: 45 / 3 = 15
 
@@ -112,6 +129,14 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
       return;
     }
 
+    const own = only && others.length === 0 ? ownBox(only) : null;
+
+    if (own) {
+      drawOwnBox(g, only, own);
+
+      return;
+    }
+
     for (const element of selection.elements()) {
       const box = screenBox(element);
 
@@ -131,7 +156,7 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
     const all = unionBox(boxes());
 
     if (all) {
-      drawHandles(g, all);
+      drawCommonBox(g, all);
     }
 
     if (marquee) {
@@ -183,14 +208,13 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
     });
   }
 
-  function drawHandles(g: SVGGElement, all: Rect): void {
-    const box = toOverlay(all);
-
-    // space for the handles around small elements
-    const pad = 6;
-
-    const area = { x: box.x - pad, y: box.y - pad, width: box.width + pad * 2, height: box.height + pad * 2 };
-
+  /** Handles around any box. place: part of its width and height, and pixels outside of it -> point of the overlay */
+  function drawHandles(
+    g: SVGGElement,
+    place: (x: number, y: number, outside: number) => Point,
+    scale: (event: PointerEvent, corner: Corner) => void,
+    rotate: (event: PointerEvent) => void,
+  ): void {
     const handle = (
       name: string,
       at: Point,
@@ -216,16 +240,101 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
     };
 
     for (const [name, x, y] of CORNERS) {
-      handle(name, { x: area.x + area.width * x, y: area.y + area.height * y }, "square", (event) =>
-        startScale(event, all, name),
-      );
+      handle(name, place(x, y, PAD), "square", (event) => scale(event, name));
     }
 
-    const top = { x: area.x + area.width / 2, y: area.y - 22 };
+    const [from, top] = [place(0.5, 0, PAD), place(0.5, 0, PAD + 22)];
 
-    g.append(svgElement("line", { x1: top.x, y1: top.y, x2: top.x, y2: area.y, stroke: colors.selection }));
+    g.append(svgElement("line", { x1: top.x, y1: top.y, x2: from.x, y2: from.y, stroke: colors.selection }));
 
-    handle("rotate", top, "circle", (event) => startRotate(event, all));
+    handle("rotate", top, "circle", rotate);
+  }
+
+  /** Box along the sides of the screen, around everything what is selected */
+  function drawCommonBox(g: SVGGElement, all: Rect): void {
+    const box = toOverlay(all);
+
+    drawHandles(
+      g,
+      (x, y, outside) => ({
+        x: box.x + box.width * x + (x * 2 - 1) * outside,
+        y: box.y + box.height * y + (y * 2 - 1) * outside,
+      }),
+      (event, corner) => startScale(event, all, corner),
+      (event) => startRotate(event, all),
+    );
+  }
+
+  /** One rectangle or oval: the box is turned with it, so its width and height can be changed also when it is rotated */
+  function drawOwnBox(g: SVGGElement, element: SVGGraphicsElement, own: OwnBox): void {
+    const { box, matrix } = own;
+
+    const onScreen = (x: number, y: number): Point =>
+      apply(matrix, { x: box.x + box.width * x, y: box.y + box.height * y });
+
+    const direction = (x: number, y: number): Point => {
+      const size = Math.hypot(x, y) || 1;
+
+      return { x: x / size, y: y / size };
+    };
+
+    const [u, v] = [direction(matrix.a, matrix.b), direction(matrix.c, matrix.d)];
+
+    const corners = [onScreen(0, 0), onScreen(1, 0), onScreen(1, 1), onScreen(0, 1)].map(overlay.toOverlay);
+
+    g.append(
+      svgElement("polygon", {
+        points: corners.map((p) => `${p.x},${p.y}`).join(" "),
+        fill: "none",
+        stroke: colors.selection,
+        "data-testid": "selected",
+        "data-kind": "known",
+      }),
+    );
+
+    drawHandles(
+      g,
+      (x, y, outside) => {
+        const p = overlay.toOverlay(onScreen(x, y));
+
+        const [along, down] = [(x * 2 - 1) * outside, (y * 2 - 1) * outside];
+
+        return { x: p.x + u.x * along + v.x * down, y: p.y + u.y * along + v.y * down };
+      },
+      (event, corner) => startResize(event, own, corner),
+      (event) => startRotate(event, screenBox(element) as Rect),
+    );
+  }
+
+  function startResize(event: PointerEvent, { box, matrix }: OwnBox, handle: Corner): void {
+    const [, x, y] = CORNERS.find(([name]) => name === handle) as [Corner, number, number];
+
+    const back = invert(matrix);
+
+    if (back === null) {
+      return;
+    }
+
+    const grabbed = apply(matrix, { x: box.x + box.width * x, y: box.y + box.height * y });
+
+    const offset = { x: event.clientX - grabbed.x, y: event.clientY - grabbed.y };
+
+    follow(event, (client, e, list) => {
+      const scaled = scaleFromHandle(box, handle, apply(back, subtract(client, offset)), {
+        proportional: e.shiftKey,
+        centred: e.altKey,
+      });
+
+      const [snapshot] = list;
+
+      const element = resizeElement(snapshot, box, scaled, options.precision);
+
+      if (element !== snapshot.element) {
+        list[0] = { ...snapshot, element };
+
+        selection.set([element]);
+      }
+    });
   }
 
   const snapshots = (): Snapshot[] =>

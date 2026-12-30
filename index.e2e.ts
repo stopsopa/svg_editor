@@ -107,12 +107,14 @@ test("scale and rotate with handles, the element ends under the mouse", async ({
   await page.mouse.click(middle.x, middle.y);
   const corner = await centreOf(canvas.getByTestId("transform-se"));
   await drag(page, corner, { x: corner.x + 60, y: corner.y + 30 });
-  expect(await el("a").getAttribute("transform")).toMatch(/^translate\(.+\) scale\(.+\)$/);
+  await expect(el("a")).not.toHaveAttribute("transform");
+  await expect(el("a")).toHaveAttribute("x", "10");
+  expect(Number(await el("a").getAttribute("width"))).toBeGreaterThan(21);
   const box = await el("a").boundingBox();
   const end = { x: (box?.x as number) + (box?.width as number), y: (box?.y as number) + (box?.height as number) };
   expect(gap(end, { x: corner.x - 6 + 60, y: corner.y - 6 + 30 })).toBeLessThan(1);
   await page.keyboard.press("ControlOrMeta+z");
-  await expect(el("a")).not.toHaveAttribute("transform");
+  await expect(el("a")).toHaveAttribute("width", "20");
   const knob = await centreOf(canvas.getByTestId("transform-rotate"));
   await drag(page, knob, { x: middle.x + 200, y: middle.y + 3 }, ["Shift"]);
   expect(await el("a").getAttribute("transform")).toMatch(/rotate\(90\)/);
@@ -400,7 +402,27 @@ test("opaque elements: select all of them, only transform changes, remove", asyn
   expect(await sourceText(page)).toBe(moved);
 });
 
-test("new, open, drop, download, refused files", async ({ page }) => {
+test("new: the page is loaded from the beginning, back returns to the drawing with its last change", async ({
+  page,
+}) => {
+  await openPage(page, "/index.html");
+  const first = await sourceText(page);
+  const { canvas } = await open(page);
+  await page.evaluate(() => ((window as any).sameLoad = true));
+  await setSource(page, (text) => text.replace("viewBox", 'id="mine" viewBox'));
+  const mine = await sourceText(page);
+  await page.getByTestId("file-new").click();
+  await expect.poll(() => page.evaluate(() => (window as any).sameLoad)).toBeUndefined();
+  await expect(page.locator("html")).toHaveAttribute("data-ready", "true");
+  expect(await sourceText(page)).toBe(first);
+  await expect(page.getByTestId("undo")).toBeDisabled();
+  await page.goBack();
+  await expect(canvas.locator(".area > #mine")).toHaveCount(1);
+  expect(await sourceText(page)).toBe(mine);
+  expectNoProblems(page);
+});
+
+test("open, drop, download, refused files", async ({ page }) => {
   await open(page);
   const input = page.getByTestId("file-input");
   await input.setInputFiles("fixtures/pencil.svg");
@@ -416,12 +438,6 @@ test("new, open, drop, download, refused files", async ({ page }) => {
   await page.waitForTimeout(50);
   expect(await sourceText(page)).toBe(before);
   await expect(page.locator("popover-toaster")).toContainText("bad.svg can't be opened");
-
-  await page.getByTestId("file-new").click();
-  await page.getByTestId("new-48").click();
-  expect(await sourceText(page)).toBe('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"/>');
-  await page.getByTestId("undo").click();
-  expect(await sourceText(page)).toBe(before);
 
   await page.evaluate(
     (text) => {

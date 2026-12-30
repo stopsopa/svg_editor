@@ -27,8 +27,7 @@ export type NumberField = {
 const attribute = (name: string, value: string | number | undefined): string =>
   value === undefined ? "" : ` ${name}="${escapeHtml(String(value))}"`;
 
-/** Attributes of an <input>, for a field which has its own markup */
-export const dragAttributes = ({ range = 100, min, max, positive }: Partial<NumberField>): string =>
+const dragAttributes = ({ range = 100, min, max, positive }: Partial<NumberField>): string =>
   `type="number" step="any" placeholder=" " data-gcp-number data-gcp-number-pixels="5" data-range="${range}"${attribute("min", min)}${attribute("max", max)}${positive ? " data-positive" : ""}`;
 
 export function numberField({ testid, label, value, data = {}, ...rest }: NumberField): string {

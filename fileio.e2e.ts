@@ -14,11 +14,10 @@ test("downloaded file opened again is the same", async ({ page }) => {
   const before = await file();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("file-download").click()]);
   expect(download.suggestedFilename()).toBe("My-first-icon.svg");
-  await page.getByTestId("file-new").click();
-  await page.getByTestId("new-width").fill("30");
-  await page.getByTestId("new-height").fill("20");
-  await page.getByTestId("new-create").click();
-  expect(await file()).toContain('viewBox="0 0 30 20"');
+  await page.evaluate(() => {
+    const { editor } = window as any;
+    editor.replace('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20"></svg>');
+  });
   await page
     .getByTestId("file-input")
     .setInputFiles((await download.path()) as string)

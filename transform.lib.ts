@@ -376,6 +376,105 @@ export function moveLineEnd({ element, matrix }: Snapshot, end: LineEnd, onScree
   element.setAttribute(`y${end}`, formatNumber(y, decimals));
 }
 
+/** Box in the numbers of the element itself, and the way from them to the screen. It turns together with the element */
+export type OwnBox = { box: Rect; matrix: Matrix };
+
+/** null: size of the element can't be changed by its numbers, only by a transform */
+export function ownBox(element: SVGGraphicsElement): OwnBox | null {
+  const cut = ["clip-path", "mask"].some(
+    (name) => element.hasAttribute(name) || element.style.getPropertyValue(name) !== "",
+  );
+
+  // the shape which cuts the element stays where it is, so both have to be scaled together
+  if (cut || !["rect", "circle", "ellipse"].includes(element.localName) || !hasOwnCoordinates(element)) {
+    return null;
+  }
+
+  const matrix = screenMatrix(element);
+
+  const { x, y, width, height } = element.getBBox();
+
+  return matrix && { box: { x, y, width, height }, matrix };
+}
+
+/**
+ * New size of a rectangle or an oval written to its own numbers, thickness of the line and round corners stay.
+ * scaled: made by scaleFromHandle() from the same box. A circle with two different radii becomes an ellipse, so the
+ * element can be another one than before.
+ */
+export function resizeElement(
+  { element, matrix }: Snapshot,
+  box: Rect,
+  scaled: Matrix,
+  precision: Precision,
+): SVGGraphicsElement {
+  const decimals = precisionFor(unitsPerPx(matrix), precision);
+
+  const smallest = 10 ** -decimals;
+
+  const [a, b] = [
+    apply(scaled, { x: box.x, y: box.y }),
+    apply(scaled, { x: box.x + box.width, y: box.y + box.height }),
+  ];
+
+  // dragged through the opposite side: the other corner is the first one now
+  const [x, y] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
+
+  const [width, height] = [Math.abs(b.x - a.x), Math.abs(b.y - a.y)];
+
+  const write = (target: Element, changed: boolean, values: Record<string, number>): void => {
+    // a side which wasn't touched keeps its text
+    if (changed) {
+      Object.entries(values).forEach(([name, value]) => target.setAttribute(name, formatNumber(value, decimals)));
+    }
+  };
+
+  const [wider, higher] = [!near(scaled.a, 1), !near(scaled.d, 1)];
+
+  if (element.localName === "rect") {
+    write(element, wider, { x, width: Math.max(smallest, width) });
+
+    write(element, higher, { y, height: Math.max(smallest, height) });
+
+    return element;
+  }
+
+  const [rx, ry] = [Math.max(smallest, width / 2), Math.max(smallest, height / 2)];
+
+  const centre = { cx: x + width / 2, cy: y + height / 2 };
+
+  if (element.localName === "circle" && near(Math.abs(scaled.a), Math.abs(scaled.d))) {
+    write(element, wider, { ...centre, r: rx });
+
+    return element;
+  }
+
+  const oval = element.localName === "circle" ? toEllipse(element) : element;
+
+  write(oval, wider || oval !== element, { cx: centre.cx, rx });
+
+  write(oval, higher || oval !== element, { cy: centre.cy, ry });
+
+  return oval;
+}
+
+/** The same circle described with two radii, in the same place of the tree */
+function toEllipse(circle: SVGGraphicsElement): SVGGraphicsElement {
+  const ellipse = document.createElementNS("http://www.w3.org/2000/svg", "ellipse");
+
+  for (const { name, value, namespaceURI } of [...circle.attributes]) {
+    if (name !== "r") {
+      ellipse.setAttributeNS(namespaceURI, name, value);
+    }
+  }
+
+  ellipse.append(...circle.childNodes);
+
+  circle.replaceWith(ellipse);
+
+  return ellipse;
+}
+
 /** Any matrix on the screen, written to the transform attribute */
 export function transformElement(
   { element, attributes, parent }: Snapshot,

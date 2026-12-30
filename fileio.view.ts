@@ -3,9 +3,7 @@
  * Every document goes in through workspace.replace(), so it is sanitised and one undo brings the previous one back.
  */
 import { byTestId } from "./common.ts";
-import { emptyDocument, fileNameFor, refuseFile } from "./fileio.lib.ts";
-import { dragAttributes } from "./numbers.ts";
-import type { ModalElement } from "./ui/modal.ts";
+import { fileNameFor, refuseFile } from "./fileio.lib.ts";
 import type { Workspace } from "./workspace.ts";
 
 export type FileOptions = {
@@ -21,32 +19,15 @@ export function mountFiles(host: HTMLElement, workspace: Workspace, { tell, url 
   const button = (id: string, label: string, tip: string): string =>
     `<button type="button" class="secondary" data-testid="file-${id}" data-tip="${tip}">${label}</button>`;
 
-  const { width, height } = config.document.newSize;
-
   host.innerHTML = `
     <div class="button-group">
-      ${button("new", "New", "Empty document")}
+      ${button("new", "New", "Start again. The back button of the browser returns to this drawing")}
       ${button("open", "Open", "SVG from the disk, it can be also dropped on the page")}
       ${button("download", "Download", "Save as a file")}
       ${button("copy", "Copy SVG", "Source to the clipboard")}
       ${button("copy-url", "Copy URL", "Address with the whole document in it")}
     </div>
-    <input type="file" accept=".svg,image/svg+xml" hidden data-testid="file-input" />
-    <popover-modal header="New document" width="420px" class="gcp-css" light-dismiss data-testid="new-dialog">
-      <div class="button-group">${config.document.sizePresets
-        .map((s) => `<button type="button" class="secondary" data-size="${s}" data-testid="new-${s}">${s}</button>`)
-        .join("")}</div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px">
-        <div class="input-wrapper"><input ${dragAttributes({ range: width, min: 0, positive: true })} id="new-width" value="${width}" data-testid="new-width" /><label for="new-width">Width</label></div>
-        <div class="input-wrapper"><input ${dragAttributes({ range: height, min: 0, positive: true })} id="new-height" value="${height}" data-testid="new-height" /><label for="new-height">Height</label></div>
-      </div>
-      <button slot="footer" type="button" data-testid="new-create">Create</button>
-    </popover-modal>`;
-
-  const dialog = byTestId<ModalElement>("new-dialog", host);
-
-  // the dialog has to be outside of the toolbar, which styles its content
-  document.body.append(dialog);
+    <input type="file" accept=".svg,image/svg+xml" hidden data-testid="file-input" />`;
 
   const input = byTestId<HTMLInputElement>("file-input", host);
 
@@ -97,28 +78,13 @@ export function mountFiles(host: HTMLElement, workspace: Workspace, { tell, url 
     }
   }
 
-  function create(w: number, h: number): void {
-    if (w > 0 && h > 0) {
-      replace(emptyDocument(w, h));
+  byTestId("file-new", host).addEventListener("click", () => {
+    // the last changes go to the address which is left, so the back button of the browser returns to this drawing
+    url();
 
-      dialog.close();
-    }
-  }
-
-  byTestId("file-new", host).addEventListener("click", () => dialog.show());
-
-  dialog
-    .querySelectorAll<HTMLElement>("[data-size]")
-    .forEach((preset) =>
-      preset.addEventListener("click", () => create(Number(preset.dataset.size), Number(preset.dataset.size))),
-    );
-
-  byTestId("new-create", dialog).addEventListener("click", () =>
-    create(
-      byTestId<HTMLInputElement>("new-width", dialog).valueAsNumber,
-      byTestId<HTMLInputElement>("new-height", dialog).valueAsNumber,
-    ),
-  );
+    // without the hash: another address, the page is loaded from the beginning
+    location.assign(location.pathname + location.search);
+  });
 
   byTestId("file-open", host).addEventListener("click", () => input.click());
 

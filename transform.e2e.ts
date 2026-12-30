@@ -94,6 +94,70 @@ test("a line is changed by moving its ends: no box, no transform, also inside of
   await expect(canvas.getByTestId("transform-se")).toHaveCount(1);
 });
 
+test("size of a rectangle and an oval goes to their own numbers, also when they are rotated", async ({ page }) => {
+  const { canvas, el, file } = await openTool(page, "transform");
+  await page.evaluate(() => {
+    const { editor } = window as any;
+    editor.replace(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60"><rect id="r" x="20" y="20" width="30" height="12" rx="2" stroke="red" stroke-width="2" transform="rotate(30 35 26)"/><circle id="c" cx="75" cy="15" r="8" class="k"/><ellipse id="e" cx="75" cy="42" rx="12" ry="6"/></svg>',
+    );
+  });
+  const select = (id: string) =>
+    page.evaluate((name) => {
+      const { editor } = window as any;
+      editor.selection.set([editor.doc.root().querySelector(name)]);
+    }, `#${id}`);
+  const numbers = (id: string, names: string[]) =>
+    el(id).evaluate((e, list) => list.map((name) => Number(e.getAttribute(name))), names);
+  const pull = async (handle: string, dx: number, dy: number, keys: string[] = []) => {
+    const from = await centreOf(canvas.getByTestId(`transform-${handle}`));
+    await drag(page, from, { x: from.x + dx, y: from.y + dy }, keys);
+  };
+  const scale = await canvas
+    .locator(".area > svg")
+    .evaluate((e) => (e as unknown as SVGSVGElement).getScreenCTM()?.a || 1);
+  const before = await file();
+
+  // along the longer side, which is turned by 30 degrees: 10 units
+  await select("r");
+  const [cos, sin] = [Math.cos(Math.PI / 6) * 10 * scale, Math.sin(Math.PI / 6) * 10 * scale];
+  const left = await whereIs(el("r"), 20, 26);
+  await pull("e", cos, sin);
+  const [x, y, width, height, rx] = await numbers("r", ["x", "y", "width", "height", "rx"]);
+  expect(width).toBeCloseTo(40, 0);
+  expect([x, y, height, rx]).toEqual([20, 20, 12, 2]);
+  await expect(el("r")).toHaveAttribute("transform", "rotate(30 35 26)");
+  expect(gap(await whereIs(el("r"), 20, 26), left)).toBeLessThan(0.1);
+  await page.getByTestId("undo").click();
+  expect(await file()).toBe(before);
+
+  // through the opposite side: never a negative size
+  await select("e");
+  await pull("w", 40 * scale, 0);
+  const [cx, erx, ery] = await numbers("e", ["cx", "rx", "ry"]);
+  expect(cx).toBeCloseTo(95, 0);
+  expect(erx).toBeCloseTo(8, 0);
+  expect(ery).toBe(6);
+  await expect(el("e")).not.toHaveAttribute("transform");
+
+  // a circle stays a circle with shift, with other proportions it is an ellipse and is still selected
+  await select("c");
+  await pull("se", 4 * scale, 4 * scale, ["Shift"]);
+  expect(await el("c").evaluate((e) => e.localName)).toBe("circle");
+  expect((await numbers("c", ["r"]))[0]).toBeCloseTo(10, 0);
+  const circle = await file();
+  await pull("e", 6 * scale, 0);
+  expect(await el("c").evaluate((e) => `${e.localName} ${e.getAttribute("class")} ${e.hasAttribute("r")}`)).toBe(
+    "ellipse k false",
+  );
+  const [crx, cry] = await numbers("c", ["rx", "ry"]);
+  expect(crx).toBeCloseTo(13, 0);
+  expect(cry).toBeCloseTo(10, 0);
+  await expect(canvas.getByTestId("transform-se")).toHaveCount(1);
+  await page.getByTestId("undo").click();
+  expect(await file()).toBe(circle);
+});
+
 galleryTests("transform", {
   M1: {
     title: "still rotated",

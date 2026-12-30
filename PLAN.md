@@ -921,15 +921,15 @@ View-only toggles follow the rule of §4.9: marked in the panel header ("eye / l
 
 Everything that brings a document in or takes it out, in one "File" group of the toolbar.
 
-| action            | how                                                                                           | notes                                                                                                                                                   |
-| ----------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **New document**  | dialog (`popover-vanilla-modal-dialog`): size from presets (`document.sizePresets`) or custom | creates `<svg xmlns viewBox="0 0 w h">`; if current document is not empty → `popover-vanilla-popconfirm` first; it is one undo step, so nothing is lost |
-| **Open file**     | file picker, `.svg` only                                                                      | file is read as text → same path as paste                                                                                                               |
-| **Drag and drop** | drop a `.svg` file anywhere on the page; drop zone highlighted while dragging over            | several files dropped → first one opened, the rest reported; non-SVG refused with a message                                                             |
-| **Paste**         | paste SVG text into ace, or with focus on canvas                                              | on canvas: whole `<svg …>` document replaces after confirm; a fragment is pasted as elements (`clipboard` module)                                       |
-| **Download**      | saves `name.svg`; name from the root `id` / `<title>` if present, else `icon.svg`, editable   | exactly the text shown in ace                                                                                                                           |
-| **Copy SVG**      | puts the SVG text on the system clipboard                                                     | toast confirms (`popover-vanilla-toast`)                                                                                                                |
-| **Copy URL**      | puts the current page URL (with `#…`) on the clipboard                                        | shows URL length; warns if over `url.warnLength`                                                                                                        |
+| action            | how                                                                                         | notes                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **New document**  | loads the page without the hash                                                             | begins again with the default drawing; the back button of the browser returns to the previous one                 |
+| **Open file**     | file picker, `.svg` only                                                                    | file is read as text → same path as paste                                                                         |
+| **Drag and drop** | drop a `.svg` file anywhere on the page; drop zone highlighted while dragging over          | several files dropped → first one opened, the rest reported; non-SVG refused with a message                       |
+| **Paste**         | paste SVG text into ace, or with focus on canvas                                            | on canvas: whole `<svg …>` document replaces after confirm; a fragment is pasted as elements (`clipboard` module) |
+| **Download**      | saves `name.svg`; name from the root `id` / `<title>` if present, else `icon.svg`, editable | exactly the text shown in ace                                                                                     |
+| **Copy SVG**      | puts the SVG text on the system clipboard                                                   | toast confirms (`popover-vanilla-toast`)                                                                          |
+| **Copy URL**      | puts the current page URL (with `#…`) on the clipboard                                      | shows URL length; warns if over `url.warnLength`                                                                  |
 
 Rules:
 
@@ -1572,7 +1572,6 @@ Tests: `shortcuts.lib.test.ts` (pure) — key string parsing, platform translati
 ```json
 {
   "document": {
-    "newSize": { "width": 24, "height": 24 },
     "sizePresets": [16, 24, 32, 48, 512],
     "fitPadding": 0,
     "currentColorPreview": "#1f1f1f"
@@ -1880,6 +1879,7 @@ Found out while building, each one covered by a test:
 - gradients are edited in the panel and with handles on the canvas, patterns only in the panel (stripes, dots, grid, checks; angle, scale and colors of any pattern); shapes of an own tile are drawn in the source
 - offset has round or sharp outer corners (`pathops.corners`), tips longer than 4 distances stay round
 - `stroke-miterlimit` is not a number in the panel but a choice of the angle from which tips of corners are cut (`tips.lib.ts`), with an animated explanation (`tips.view.ts`)
+- size of one selected rectangle, circle or ellipse is written to its own numbers, not to a `transform`; its box is turned with it. A circle with other proportions becomes an `<ellipse>`
 - one selected `<line>` has two ends to drag (`x1 y1`, `x2 y2`) instead of the box with scaling and rotating, so it never gets a `transform`
 - previews in real sizes (`preview` in `config.json`) are at the bottom of the tab "Document"
 - the document is in the hash of the url (`#…`), not in the query: it is never sent to a server and there is no limit of 8 KB. Old links with `?svg=` are read and changed to the new form

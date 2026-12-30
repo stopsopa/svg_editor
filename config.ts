@@ -12,7 +12,6 @@
  */
 export const defaults = {
   document: {
-    newSize: { width: 24, height: 24 },
     sizePresets: [16, 24, 32, 48, 512],
     fitPadding: 0,
     currentColorPreview: "#1f1f1f",
@@ -153,8 +152,6 @@ export function validateConfig(raw: unknown): Config {
     ["viewport.zoomMin", config.viewport.zoomMin],
     ["history.limit", config.history.limit],
     ["snap.angleDeg", config.snap.angleDeg],
-    ["document.newSize.width", config.document.newSize.width],
-    ["document.newSize.height", config.document.newSize.height],
     ["preview.size", config.preview.size],
     ...config.preview.sizes.map((size, i): [string, number] => [`preview.sizes[${i}]`, size]),
     ...config.document.sizePresets.map((size, i): [string, number] => [`document.sizePresets[${i}]`, size]),
