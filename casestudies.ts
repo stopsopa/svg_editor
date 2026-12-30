@@ -178,7 +178,7 @@ export const caseStudies: CaseStudy[] = [
     description: "The only undo / redo of the document, shared by canvas and source editor.",
     kind: "lib-only",
     shownIn: "document",
-    status: "todo",
+    status: "done",
     errors: [],
   },
   {
@@ -189,7 +189,7 @@ export const caseStudies: CaseStudy[] = [
     description: "Keeps the SVG in the url, compressed with lz-string, so the link is always a backup.",
     kind: "lib-only",
     shownIn: "document",
-    status: "todo",
+    status: "done",
     errors: [],
   },
   {

@@ -30,6 +30,11 @@
     </div>
     <main class="editor" data-testid="editor">
       <div class="editor-toolbar gcp-css gcp-small" data-testid="editor-toolbar">
+        <span class="editor-toolbar-label">edit</span>
+        <div class="button-group">
+          <button type="button" class="secondary" data-testid="undo" disabled>undo</button>
+          <button type="button" class="secondary" data-testid="redo" disabled>redo</button>
+        </div>
         <span class="editor-toolbar-label">view</span>
         <div class="button-group">
           <button type="button" class="secondary" data-testid="zoom-out" aria-label="zoom out">−</button>
@@ -40,6 +45,8 @@
         <span class="editor-toolbar-spacer"></span>
         <span class="editor-toolbar-label">frame</span>
         <span data-testid="frame-label">-</span>
+        <span class="editor-toolbar-label">link</span>
+        <span data-testid="url-length">0</span>
       </div>
       <div class="editor-columns">
         <section class="editor-left">

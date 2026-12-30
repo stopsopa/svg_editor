@@ -256,6 +256,9 @@ test.describe("viewport.e2e.ts: view", () => {
 
     // measured against the canvas: checking the box may scroll the page
     const relative = async (): Promise<Box> => {
+      // the overlay redraws in the next animation frame and replaces the outline: measure after it
+      await settle(page);
+
       const frame = await frameBox(page);
 
       const canvas = (await page.getByTestId("vp-canvas").boundingBox()) as Box;

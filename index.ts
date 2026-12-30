@@ -10,14 +10,21 @@
  *   overlay.lib        frame border drawn over the artwork
  *   problems.lib       xml errors and what the sanitiser removed, in the Problems tab and in the gutter of ace
  *
- * Still to come, in the order of the plan: history and link (P4), path editing, selection, layers (P5), ...
+ *   history.lib        one undo / redo for both panes; the undo of ace is replaced by it
+ *   urlstate.lib       the document is always in the link, compressed
+ *
+ * Keys of undo / redo are bound here directly only until the shortcuts registry exists (PLAN.md section 6).
+ * Still to come, in the order of the plan: shortcuts, files (P4), path editing, selection, layers (P5), ...
  */
 import { boot } from "./common.ts";
 import type { Config } from "./config.ts";
 import { createDocument } from "./document.lib.ts";
+import { createHistory } from "./history.lib.ts";
 import { drawOutline, mountOverlay } from "./overlay.lib.ts";
 import { createProblems, mountProblemsLabel, mountProblemsList, parseXmlError } from "./problems.lib.ts";
 import { describeRemoved } from "./sanitize.lib.ts";
+import { createUrlState, linkTooLong } from "./urlstate.lib.ts";
+import type { Codec } from "./urlstate.lib.ts";
 import vanillaTabs from "./vanilla-tabs.ts";
 import { frameLabel, mountViewport } from "./viewport.lib.ts";
 import type { Viewport } from "./viewport.lib.ts";
@@ -30,6 +37,7 @@ const INITIAL =
 type Ace = {
   gotoLine: (line: number, column: number, animate: boolean) => void;
   focus: () => void;
+  commands: { addCommand: (command: { name: string; bindKey: { win: string; mac: string }; exec: () => void }) => void };
   getSession: () => { setAnnotations: (annotations: { row: number; column: number; text: string; type: string }[]) => void };
 };
 
@@ -142,11 +150,80 @@ boot("index", async (config: Config) => {
     height: byId("doc-height") as HTMLInputElement,
   };
 
+  // ---- history and link -------------------------------------------------------------------------------
+  const history = createHistory(config.history);
+
+  const lz = (globalThis as unknown as { LZString: { compressToEncodedURIComponent: Codec["compress"]; decompressFromEncodedURIComponent: Codec["decompress"] } }).LZString;
+
+  const url = createUrlState({ param: config.url.param, codec: { compress: lz.compressToEncodedURIComponent, decompress: lz.decompressFromEncodedURIComponent } });
+
+  let urlTimer = 0;
+
+  function showUrl(): void {
+    const total = window.location.href.length;
+
+    byId("url-length").textContent = String(total);
+
+    problems.set(
+      "url",
+      linkTooLong(total, config.url.warnLength)
+        ? [{ severity: "warning", message: `the link is ${total} characters long, more than ${config.url.warnLength}: it may stop opening` }]
+        : [],
+    );
+  }
+
+  function showHistory(): void {
+    (byId("undo") as HTMLButtonElement).disabled = !history.canUndo();
+
+    (byId("redo") as HTMLButtonElement).disabled = !history.canRedo();
+
+    canvas.setAttribute("data-history", `${history.position()}/${history.size()}`);
+  }
+
+  /**
+   * One undo / redo for the whole editor: the snapshot goes through the document like any other text,
+   * so it is morphed into the live tree and shown in the source pane. It is never recorded again.
+   */
+  function travel(text: string | null): void {
+    if (text !== null) {
+      doc.setText(text, "history");
+
+      problems.set("xml", []);
+    }
+
+    showHistory();
+  }
+
+  const undo = (): void => travel(history.undo());
+
+  const redo = (): void => travel(history.redo());
+
   doc.subscribe((change) => {
     // echo guard: what was typed is not written back over the typing
     if (change.origin !== "text") {
       source.value = change.text;
     }
+
+    // what makes a step: a canvas / panel edit is one, a burst of typing is one. Loading and time travel are not
+    if (change.origin === "text") {
+      history.record(change.text, { group: "typing", time: performance.now() });
+    } else if (change.origin === "canvas") {
+      history.record(change.text);
+    } else if (change.origin !== "history") {
+      history.reset(change.text);
+    }
+
+    showHistory();
+
+    window.clearTimeout(urlTimer);
+
+    urlTimer = window.setTimeout(() => {
+      url.write(change.text);
+
+      showUrl();
+
+      canvas.setAttribute("data-url-written", String(Number(canvas.getAttribute("data-url-written") || "0") + 1));
+    }, config.url.debounceMs);
 
     problems.set(
       "sanitiser",
@@ -232,8 +309,51 @@ boot("index", async (config: Config) => {
     form.addEventListener("submit", (event) => event.preventDefault());
   }
 
-  // ---- start -------------------------------------------------------------------------------------------
-  applyText(INITIAL, "import");
+  // ---- undo / redo: buttons, keys of the page, and the keys of ace (its own undo is replaced) -----------
+  byId("undo").addEventListener("click", undo);
+
+  byId("redo").addEventListener("click", redo);
+
+  window.addEventListener("keydown", (event) => {
+    const target = event.target as Element;
+
+    // ace handles its keys itself (commands below); form fields keep their own undo of what is being typed
+    if (target.closest("ace-editor, input, textarea, select") !== null) {
+      return;
+    }
+
+    const mod = event.metaKey || event.ctrlKey;
+
+    const key = event.key.toLowerCase();
+
+    if (mod && key === "z" && !event.shiftKey) {
+      event.preventDefault();
+
+      undo();
+    } else if (mod && ((key === "z" && event.shiftKey) || key === "y")) {
+      event.preventDefault();
+
+      redo();
+    }
+  });
+
+  source.ready.then(({ editor }) => {
+    editor.commands.addCommand({ name: "undo", bindKey: { win: "Ctrl-Z", mac: "Command-Z" }, exec: undo });
+
+    editor.commands.addCommand({ name: "redo", bindKey: { win: "Ctrl-Shift-Z|Ctrl-Y", mac: "Command-Shift-Z|Command-Y" }, exec: redo });
+  });
+
+  // ---- start: the document comes from the link, or it is the initial icon -------------------------------
+  const linked = url.read();
+
+  applyText(linked === "" ? INITIAL : linked, "import");
+
+  if (doc.root() === null) {
+    // the link carried something which is not a document: start from the icon, the problem stays reported
+    doc.setText(INITIAL, "import");
+  }
+
+  showUrl();
 
   viewport.fit();
 });
