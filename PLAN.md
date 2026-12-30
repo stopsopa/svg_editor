@@ -1879,6 +1879,7 @@ Found out while building, each one covered by a test:
 - pasting a whole SVG on the canvas adds its elements and the message about it has "Replace the document": there is no question before pasting, and one undo brings everything back. Elements get a group with the look of their `<svg>` when it is different here
 - gradients are edited in the panel and with handles on the canvas, patterns only in the panel (stripes, dots, grid, checks; angle, scale and colors of any pattern); shapes of an own tile are drawn in the source
 - offset has round or sharp outer corners (`pathops.corners`), tips longer than 4 distances stay round
+- `stroke-miterlimit` is not a number in the panel but a choice of the angle from which tips of corners are cut (`tips.lib.ts`), with an animated explanation (`tips.view.ts`)
 - "Document: saved in the SVG" and "View: editor only" have their own tab "Document", between Properties and Shortcuts
 - "resize on canvas" changes also `width` / `height` when the document has them, otherwise the drawing would be stretched
 - tooltips use a small own helper: the recommended polyfill comes from a CDN, which the security policy forbids

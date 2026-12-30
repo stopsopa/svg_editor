@@ -33,6 +33,9 @@ import {
   writeProp,
 } from "./styleprop.lib.ts";
 
+import { tipOptions } from "./tips.lib.ts";
+import { mountTipsHelp, tipsButton } from "./tips.view.ts";
+
 export type PaintHost = {
   elements: () => SVGElement[];
   root: () => SVGSVGElement;
@@ -262,6 +265,8 @@ export function mountPaint(
 
     const dash = common("stroke-dasharray").text;
 
+    const limit = Number(common("stroke-miterlimit").effective) || 4;
+
     return `
       <fieldset data-testid="stroke-details">
         <legend>line</legend>
@@ -269,9 +274,12 @@ export function mountPaint(
           <label class="wide">width <input type="range" min="0" max="${max}" step="${stepFor(max, config.stroke.widthStep)}" value="${number}" data-prop="stroke-width" data-testid="prop-stroke-width" /> <output data-testid="stroke-width-value">${number}</output></label>
           ${sourceOf("stroke-width")}
         </div>
-        <div class="paint-row">${select("stroke-linecap")}${select("stroke-linejoin")}
-          <label>miter <input type="number" min="1" step="1" value="${common("stroke-miterlimit").effective}" data-prop="stroke-miterlimit" data-testid="prop-stroke-miterlimit" /></label>
-        </div>
+        <div class="paint-row">${select("stroke-linecap")}${select("stroke-linejoin")}</div>
+        ${
+          common("stroke-linejoin").effective === "miter"
+            ? `<div class="paint-row">${selectField({ testid: "prop-stroke-miterlimit", label: "cut tips of corners", options: tipOptions(limit), value: String(limit), data: { prop: "stroke-miterlimit" } })}${tipsButton()}</div>`
+            : ""
+        }
         <div class="paint-row">
           <label>dashes <input type="text" list="dash-presets" value="${dash === "none" ? "" : escapeHtml(dash)}" placeholder="none" data-prop="stroke-dasharray" data-testid="prop-stroke-dasharray" /></label>
           <datalist id="dash-presets">${config.stroke.dashPresets
@@ -315,6 +323,8 @@ export function mountPaint(
   }
 
   let busy = false;
+
+  mountTipsHelp(host);
 
   /** kind of paint: one color, or a new gradient or pattern beginning with the current color */
   function setKind(name: Paint, kind: string): void {

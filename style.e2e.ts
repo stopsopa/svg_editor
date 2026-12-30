@@ -5,7 +5,7 @@
  *   ./node_modules/.bin/playwright test style.e2e.ts
  */
 import { expect, test } from "@playwright/test";
-import { galleryTests, inside, openTool, smoke } from "./e2e.helpers.ts";
+import { colorAt, galleryTests, inside, openTool, smoke } from "./e2e.helpers.ts";
 
 test("smoke", ({ page }) => smoke(page, "style"));
 
@@ -58,6 +58,76 @@ test("ends, corners, dashes, transparency", async ({ page }) => {
   await expect(el("b")).toHaveAttribute("stroke-linejoin", "bevel");
   await expect(el("b")).toHaveAttribute("stroke-dasharray", "4 2");
   await expect(el("b")).toHaveAttribute("opacity", "0.5");
+});
+
+test("tips of corners: chosen by the angle, only for miter, number from a file is kept", async ({ page }) => {
+  const { at, el, click, file } = await openTool(page, "style");
+  await click(await at("a", 30, 14));
+  const before = await file();
+  const tips = page.getByTestId("prop-stroke-miterlimit");
+  await expect(tips).toHaveValue("4");
+  // the corner has 59 degrees
+  await tips.selectOption("60° and sharper");
+  await expect(el("a")).toHaveAttribute("stroke-miterlimit", "1.99");
+  await page.getByTestId("prop-stroke-linejoin").selectOption("round");
+  await expect(tips).toHaveCount(0);
+  await page.getByTestId("undo").click();
+  await page.getByTestId("undo").click();
+  expect(await file()).toBe(before);
+  await page.evaluate(() => {
+    const { editor } = window as any;
+    editor.doc.root().querySelector("#a").setAttribute("stroke-miterlimit", "10");
+    editor.changed(true);
+  });
+  await expect(tips.locator("option:checked")).toHaveText("11.5° and sharper (from the file)");
+});
+
+test("explanation of tips: opens on hover, stays after a click, pictures are true", async ({ page }) => {
+  const { at, click } = await openTool(page, "style");
+  await click(await at("a", 30, 14));
+  const card = page.getByTestId("tips-help");
+  await page.getByTestId("tips-help-button").hover();
+  await expect(card).toBeVisible();
+  await page.mouse.move(5, 5);
+  await expect(card).toBeHidden();
+  await page.getByTestId("tips-help-button").click();
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(600);
+  await expect(card).toBeVisible();
+
+  // for every corner: which of five choices cut it. The place is inside of the tip, above the cut
+  const expected: Record<number, boolean[]> = {
+    90: [false, false, false, false, true],
+    60: [false, false, false, true, true],
+    30: [false, false, false, true, true],
+    15: [false, true, true, true, true],
+  };
+  for (const [angle, cut] of Object.entries(expected)) {
+    await page.getByTestId(`tips-tab-${angle}`).click();
+    await page.mouse.move(5, 5);
+    const svg = page.getByTestId(`tips-${angle}`);
+    await expect(svg).toBeVisible();
+    const seen = [];
+    for (let i = 0; i < 5; i += 1) {
+      const spot = await svg.evaluate(
+        (e, [step, degrees]) => {
+          const picture = e as unknown as SVGSVGElement;
+          picture.pauseAnimations();
+          picture.setCurrentTime(step * 1.8 + 0.9);
+          const up = (0.75 * 8) / Math.sin((degrees * Math.PI) / 360);
+          const { x, y } = new DOMPoint(66, 78 - up).matrixTransform(picture.getScreenCTM() as DOMMatrix);
+          return { x, y };
+        },
+        [i, Number(angle)],
+      );
+      const [red, , blue] = (await colorAt(page, spot)).split(",").map(Number);
+      seen.push(red > blue);
+    }
+    expect(seen, angle).toEqual(cut);
+    await expect(svg.locator("text.cut")).toHaveCount(cut.filter(Boolean).length);
+  }
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
 });
 
 galleryTests("style", {

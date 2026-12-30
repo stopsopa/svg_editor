@@ -63,7 +63,8 @@
   }
 }
 
-.left {
+/* "section": left and right are also names of places of popovers */
+section.left {
   display: flex;
   flex-direction: column;
   border-right: 1px solid #dadce0;
@@ -137,7 +138,7 @@
   }
 }
 
-.right {
+section.right {
   border-left: 1px solid #dadce0;
   overflow: auto;
   padding: 8px;
