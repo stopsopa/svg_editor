@@ -28,6 +28,14 @@ export async function openPage(page: Page, url: string): Promise<void> {
     }
   });
 
+  // only the hash is different: the browser would not load the page again
+  if (
+    page.url().split("#")[0] ===
+    new URL(url, page.url().startsWith("http") ? page.url() : "http://x").href.split("#")[0]
+  ) {
+    await page.goto("about:blank");
+  }
+
   await page.goto(url);
 
   await expect(page.locator("html"), list.join("\n")).toHaveAttribute("data-ready", "true", { timeout: 3000 });

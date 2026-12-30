@@ -169,6 +169,7 @@ const list: CaseStudy[] = [
     ["M1", "Old transform is lost"],
     ["M2", "Scaling throws the shape away"],
     ["M3", "Rounding bends the shape"],
+    ["M4", "Line is squashed"],
   ]),
   study("opaque", "Opaque elements", "editing", 6, "Everything without a tool, handled as a sealed box.", "done", [
     ["Q1", "Tool writes inside"],

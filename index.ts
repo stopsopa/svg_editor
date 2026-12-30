@@ -15,7 +15,7 @@ import { svgElement } from "./overlay.lib.ts";
 import { sanitizeSvg } from "./sanitize.lib.ts";
 import { filterShortcuts, renderShortcuts } from "./shortcuts.view.ts";
 import { createSource } from "./source.ts";
-import { mountTools } from "./toolbar.view.ts";
+import { decorateHistory, mountTools } from "./toolbar.view.ts";
 import "./tooltip.ts";
 import { screenBox } from "./transform.lib.ts";
 import { mountTree } from "./tree.view.ts";
@@ -117,7 +117,7 @@ startPage(null, async (config) => {
   source.mark(problems.list());
 
   function showLength(next: string): void {
-    const length = location.origin.length + location.pathname.length + compress(next).length + 6;
+    const length = location.origin.length + location.pathname.length + compress(next).length + 1;
 
     byTestId("url-length").textContent = `url ${length}`;
 
@@ -127,7 +127,7 @@ startPage(null, async (config) => {
         ? [
             {
               severity: "warning",
-              message: `the url has ${length} characters, links longer than about 8000 stop working`,
+              message: `the url has ${length} characters, some programs for chat and mail cut such long links`,
             },
           ]
         : [],
@@ -142,6 +142,20 @@ startPage(null, async (config) => {
 
     url.flush();
   }
+
+  // another link opened in this tab: the page is not loaded again when only the hash is different
+  url.onForeign((next) => {
+    if (next !== null && editor.replace(next, "url")) {
+      tell("Opened from the url. The previous document is under undo", "success");
+    } else if (url.broken() || next !== null) {
+      // the current document is fine, the broken one was never shown
+      problems.set("source", []);
+
+      tell("The document in the url can't be read", "danger");
+    } else {
+      url.write(doc.text());
+    }
+  });
 
   doc.subscribe(({ origin, text: next, preview }) => {
     if (origin !== "text") {
@@ -283,6 +297,8 @@ startPage(null, async (config) => {
   const undo = byTestId<HTMLButtonElement>("undo");
 
   const redo = byTestId<HTMLButtonElement>("redo");
+
+  decorateHistory({ undo, redo }, editor);
 
   undo.addEventListener("click", editor.undo);
 

@@ -5,7 +5,18 @@
  *   ./node_modules/.bin/playwright test transform.e2e.ts
  */
 import { expect, test } from "@playwright/test";
-import { centreOf, differentPixels, drag, galleryTests, gap, inside, openTool, smoke } from "./e2e.helpers.ts";
+import {
+  centreOf,
+  differentPixels,
+  drag,
+  galleryTests,
+  gap,
+  inside,
+  openTool,
+  smoke,
+  colorAt,
+  whereIs,
+} from "./e2e.helpers.ts";
 
 test("smoke", ({ page }) => smoke(page, "transform"));
 
@@ -43,6 +54,46 @@ test("apply transform: the attribute is gone, the picture is the same", async ({
   expect(await differentPixels(page, before, await canvas.screenshot(), 4)).toBeLessThan(120);
 });
 
+test("a line is changed by moving its ends: no box, no transform, also inside of a rotated group", async ({ page }) => {
+  const { canvas, el, at, file } = await openTool(page, "transform");
+  await page.evaluate(() => {
+    const { editor } = window as any;
+    editor.replace(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60"><g transform="translate(30 5) rotate(20)"><line id="l" x1="5" y1="5" x2="45" y2="10" stroke="red" stroke-width="4" stroke-linecap="round"/></g><rect id="r" x="2" y="40" width="9" height="9"/></svg>',
+    );
+    editor.selection.set([editor.doc.root().querySelector("#l")]);
+  });
+  await expect(canvas.locator('[data-testid^="transform-"]')).toHaveCount(0);
+  await expect(canvas.locator('[data-testid^="line-end-"]')).toHaveCount(2);
+  const before = await file();
+  const end = await at("l", 45, 10);
+  expect(gap(await centreOf(canvas.getByTestId("line-end-2")), end)).toBeLessThan(0.7);
+  const to = await at("l", 30, 25);
+  await drag(page, end, to);
+  await expect(el("l")).not.toHaveAttribute("transform");
+  await expect(el("l")).toHaveAttribute("x1", "5");
+  await expect(el("l")).toHaveAttribute("y1", "5");
+  expect(Number(await el("l").getAttribute("x2"))).toBeCloseTo(30, 0);
+  expect(Number(await el("l").getAttribute("y2"))).toBeCloseTo(25, 0);
+  expect(gap(await centreOf(canvas.getByTestId("line-end-2")), to)).toBeLessThan(0.7);
+  await page.getByTestId("undo").click();
+  expect(await file()).toBe(before);
+  // shift: along 45 degrees of the screen, from the other end
+  await page.evaluate(() => {
+    const { editor } = window as any;
+    editor.selection.set([editor.doc.root().querySelector("#l")]);
+  });
+  const start = await at("l", 5, 5);
+  await drag(page, await at("l", 45, 10), { x: start.x + 120, y: start.y + 9 }, ["Shift"]);
+  expect(Math.abs((await centreOf(canvas.getByTestId("line-end-2"))).y - start.y)).toBeLessThan(1);
+  // several elements still have the box
+  await page.evaluate(() => {
+    const { editor } = window as any;
+    editor.selection.set(["#l", "#r"].map((id) => editor.doc.root().querySelector(id)));
+  });
+  await expect(canvas.getByTestId("transform-se")).toHaveCount(1);
+});
+
 galleryTests("transform", {
   M1: {
     title: "still rotated",
@@ -65,5 +116,10 @@ galleryTests("transform", {
       const steps = [2, 4, 6, 8].map((i) => n[i] - n[i - 2]);
       return Math.max(...steps) - Math.min(...steps) < 0.01;
     },
+  },
+  M4: {
+    title: "thickness is the same",
+    // near the edge of the line, above its left end: 8 thick reaches 4 up, squashed one 16
+    check: async (page, stage) => (await colorAt(page, await whereIs(inside(stage, "#page"), 20, 5))) !== "26,115,232",
   },
 });

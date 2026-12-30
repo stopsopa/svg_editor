@@ -8,7 +8,7 @@ import { createHistory, type History } from "./history.lib.ts";
 import { mountOverlay, type Overlay } from "./overlay.lib.ts";
 import { createProblems, type Problems } from "./problems.lib.ts";
 import { createSelection, type Selection } from "./selection.lib.ts";
-import { createViewport, type Viewport, type ViewSettings } from "./viewport.lib.ts";
+import { createViewport, type Frame, type Viewport, type ViewSettings } from "./viewport.lib.ts";
 
 export type Workspace = {
   config: Config;
@@ -70,8 +70,30 @@ export function createWorkspace(
 
   const history = createHistory(live.text(), { limit: config.history.limit, pauseMs: config.history.typingPauseMs });
 
+  /** Another drawing, not another shape. A frame made from the content is different after every change of a shape */
+  function isNewFrame(before: Frame, after: Frame): boolean {
+    const [a, b] = [before.rect, after.rect];
+
+    if (before.source !== after.source) {
+      return true;
+    }
+
+    const ratio = Math.max(b.width, b.height) / Math.max(a.width, a.height);
+
+    return after.source === "content"
+      ? ratio > 2 || ratio < 0.5
+      : a.x !== b.x || a.y !== b.y || a.width !== b.width || a.height !== b.height;
+  }
+
   live.subscribe(({ origin, preview }) => {
+    const before = viewport.frame();
+
     viewport.refresh();
+
+    // zoom good for a small icon shows only an empty corner of a big one. Tools on the canvas keep the view themselves
+    if (origin !== "canvas" && isNewFrame(before, viewport.frame())) {
+      viewport.fit();
+    }
 
     if (origin !== "canvas" || !preview) {
       selection.prune();

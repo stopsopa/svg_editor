@@ -13,7 +13,7 @@ import { mountProblems } from "./problems.view.ts";
 import { mountProperties } from "./properties.panel.ts";
 import { sanitizeSvg } from "./sanitize.lib.ts";
 import { renderShortcuts } from "./shortcuts.view.ts";
-import { mountTools } from "./toolbar.view.ts";
+import { decorateHistory, mountTools } from "./toolbar.view.ts";
 import "./tooltip.ts";
 import { mountTree } from "./tree.view.ts";
 import { show as showToast } from "./ui/toast.ts";
@@ -171,6 +171,8 @@ export function startToolPage({ slug, text, tools, tool, side, cards, more }: To
       offer: (message, label, run) =>
         void showToast({ message, position: "bottom", action: { text: label, onClick: run } }),
     });
+
+    decorateHistory({ undo: byTestId("undo"), redo: byTestId("redo") }, editor);
 
     const file = byTestId("file");
 

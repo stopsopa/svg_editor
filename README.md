@@ -2,7 +2,7 @@
 
 **Open it: https://stopsopa.github.io/svg_editor/**
 
-Editor of SVG icons in the browser. Static pages, TypeScript, no framework, no bundler. The whole document lives in the url.
+Editor of SVG icons in the browser. Static pages, TypeScript, no framework, no bundler. The whole document lives in the url, after `#`, so it is never sent to the server.
 
 **After cloning nothing works until `*.js` files are generated**, they are not in git:
 

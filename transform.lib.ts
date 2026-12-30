@@ -348,6 +348,34 @@ function moveCoordinates(element: Element, attributes: Attributes, delta: Point,
   }
 }
 
+export type LineEnd = 1 | 2;
+
+/** Ends of a <line> on the screen. null: another element, or its numbers have units or are animated */
+export function lineEnds(element: SVGGraphicsElement): [Point, Point] | null {
+  const matrix = element.localName === "line" && hasOwnCoordinates(element) ? screenMatrix(element) : null;
+
+  const end = (n: LineEnd): Point => ({
+    x: Number(element.getAttribute(`x${n}`) || 0),
+    y: Number(element.getAttribute(`y${n}`) || 0),
+  });
+
+  return matrix && [apply(matrix, end(1)), apply(matrix, end(2))];
+}
+
+/**
+ * A line is two points, so its shape is changed by moving one of them. Scaling of its box would write a transform,
+ * which also squashes the thickness and round ends.
+ */
+export function moveLineEnd({ element, matrix }: Snapshot, end: LineEnd, onScreen: Point, precision: Precision): void {
+  const { x, y } = apply(invert(matrix) as Matrix, onScreen);
+
+  const decimals = precisionFor(unitsPerPx(matrix), precision);
+
+  element.setAttribute(`x${end}`, formatNumber(x, decimals));
+
+  element.setAttribute(`y${end}`, formatNumber(y, decimals));
+}
+
 /** Any matrix on the screen, written to the transform attribute */
 export function transformElement(
   { element, attributes, parent }: Snapshot,

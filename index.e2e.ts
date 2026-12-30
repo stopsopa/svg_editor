@@ -22,7 +22,7 @@ import {
 
 const FILE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect id="a" x="10" y="10" width="20" height="20" fill="#fbbc04"/><g id="g" transform="translate(50 50)"><circle id="c" cx="0" cy="0" r="8" fill="#1a73e8"/><path id="p" d="M10 10 h20 v10" fill="none" stroke="#202124" stroke-width="2"/></g></svg>`;
 
-const link = (text: string): string => `/index.html?svg=${LZString.compressToEncodedURIComponent(text)}`;
+const link = (text: string): string => `/index.html#${LZString.compressToEncodedURIComponent(text)}`;
 
 async function open(page: Page, text = FILE) {
   await openPage(page, link(text));
@@ -53,7 +53,7 @@ test("select, move by coordinates, one undo for the whole drag, link restores th
   await expect(el("a")).toHaveAttribute("x", "30");
   await expect(el("a")).toHaveAttribute("y", "15");
   expect(await sourceText(page)).toBe(FILE.replace('x="10" y="10"', 'x="30" y="15"'));
-  await expect(page).toHaveURL(/svg=/);
+  await expect(page).toHaveURL(/#[\w+$-]{100,}$/);
   await page.waitForTimeout(350);
   const url = page.url();
   await page.keyboard.press("ControlOrMeta+z");
@@ -160,6 +160,54 @@ test("shapes, conversion to path is one-way with undo offered", async ({ page })
   await expect(canvas.locator('rect[stroke="currentColor"]')).toHaveCount(0);
   await page.locator("popover-toaster").getByText("Undo").click();
   expect(await sourceText(page)).toBe(before);
+});
+
+test("bigger drawing pasted to the source is fitted, a zoom chosen by the user stays when only a shape changes", async ({
+  page,
+}) => {
+  const { canvas } = await open(
+    page,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 4h9v9z"/></svg>`,
+  );
+  const whole = async () => {
+    const [stage, frame] = [await canvas.boundingBox(), await canvas.getByTestId("frame").boundingBox()];
+    if (!stage || !frame) {
+      return false;
+    }
+    const inside =
+      frame.x >= stage.x &&
+      frame.y >= stage.y &&
+      frame.x + frame.width <= stage.x + stage.width &&
+      frame.y + frame.height <= stage.y + stage.height;
+    return inside && Math.max(frame.width / stage.width, frame.height / stage.height) > 0.5;
+  };
+  expect(await whole()).toBe(true);
+  const big = `<svg xmlns="http://www.w3.org/2000/svg" width="448" height="512" viewBox="0 0 448 512"><path id="p" d="M100 100h200v300z"/></svg>`;
+  await setSource(page, () => big);
+  await expect.poll(whole).toBe(true);
+  const middle = await whereIs(canvas.locator(".area #p"), 280, 200);
+  expect(await colorAt(page, middle)).toBe("0,0,0");
+  await page.getByTestId("undo").click();
+  await expect.poll(whole).toBe(true);
+  await page.getByTestId("redo").click();
+  await expect.poll(whole).toBe(true);
+
+  await page.getByTestId("tab-document").click();
+  await page.getByTestId("view-zoom-in").click();
+  await page.getByTestId("view-zoom-in").click();
+  const zoom = await page.getByTestId("zoom").textContent();
+  await setSource(page, (text) => text.replace("h200", "h150"));
+  await expect(page.getByTestId("zoom")).toHaveText(zoom as string);
+});
+
+test("undo and redo: icons with a name and a tooltip", async ({ page }) => {
+  await open(page);
+  for (const id of ["undo", "redo"]) {
+    const button = page.getByTestId(id);
+    await expect(button.locator("svg")).toBeVisible();
+    await expect(button).toHaveAccessibleName(id);
+    await expect(button).toHaveAttribute("data-tip", new RegExp(`^${id} .*Z\n`));
+  }
 });
 
 test("actions: icons with a name, a tooltip saying what they do, only one-way ones are red", async ({ page }) => {
@@ -420,7 +468,7 @@ test("page without a document in the url gets the default one there, a damaged u
 }) => {
   await page.goto("/dashboard.html");
   await openPage(page, "/index.html");
-  await expect(page).toHaveURL(/index\.html\?svg=/);
+  await expect(page).toHaveURL(/index\.html#[\w+$-]{100,}$/);
   await expect(page.getByTestId("undo")).toBeDisabled();
   const text = await sourceText(page);
   const url = page.url();
@@ -430,9 +478,50 @@ test("page without a document in the url gets the default one there, a damaged u
   await openPage(page, url);
   expect(await sourceText(page)).toBe(text);
   expect(page.url()).toBe(url);
+  await openPage(page, "/index.html#damaged");
+  await page.waitForTimeout(400);
+  expect(page.url()).toMatch(/#damaged$/);
+});
+
+test("the drawing is never sent to the server, an old link is changed to the new form", async ({ page }) => {
+  const svg = (id: string) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path id="${id}" d="M1 1h5v5z"/></svg>`;
+  const sent: string[] = [];
+  page.on("request", (request) => sent.push(request.url(), request.headers().referer || ""));
+  await openPage(page, link(svg("one")));
+  await expect(page.getByTestId("canvas").locator(".area #one")).toHaveCount(1);
+  expect(sent.length).toBeGreaterThan(20);
+  const data = link(svg("one")).split("#")[1].slice(0, 40);
+  expect(sent.filter((address) => address.includes(data))).toEqual([]);
+
+  await openPage(page, link(svg("old")).replace("#", "?svg="));
+  await expect(page.getByTestId("canvas").locator(".area #old")).toHaveCount(1);
+  await expect(page).toHaveURL(/index\.html#[\w+$-]{100,}$/);
+  expect(new URL(page.url()).search).toBe("");
+  expect(await sourceText(page)).toBe(svg("old"));
   await openPage(page, "/index.html?svg=damaged");
   await page.waitForTimeout(400);
   expect(page.url()).toMatch(/\?svg=damaged$/);
+});
+
+test("another link opened in the same tab: the drawing changes, undo brings back the previous one", async ({
+  page,
+}) => {
+  const { canvas } = await open(page);
+  const before = await sourceText(page);
+  const next = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path id="next" d="M1 1h5v5z"/></svg>`;
+  await page.evaluate((address) => location.assign(address), link(next));
+  await expect(canvas.locator(".area #next")).toHaveCount(1);
+  expect(await sourceText(page)).toBe(next);
+  await page.getByTestId("undo").click();
+  expect(await sourceText(page)).toBe(before);
+  await page.waitForTimeout(400);
+  // own changes of the url are not taken for somebody else's
+  expect(await sourceText(page)).toBe(before);
+  await expect(page.getByTestId("redo")).toBeEnabled();
+  await page.evaluate(() => location.assign("#damaged"));
+  await expect(page.locator("popover-toaster").getByText("can't be read")).toBeVisible();
+  expect(await sourceText(page)).toBe(before);
 });
 
 test("whole drawing pasted to the source without removing the old one replaces it", async ({ page, context }) => {

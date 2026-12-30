@@ -50,4 +50,46 @@ describe("urlstate", () => {
     assert.strictEqual(state.read(), "abc");
     assert.strictEqual(changes, 1);
   });
+
+  it("older links: moved to the new place, damaged ones stay, the new place wins", () => {
+    const encode = LZString.compressToEncodedURIComponent;
+    const start = (now: string, old: string) => {
+      const [location, legacy] = [createMemoryLocation(now), createMemoryLocation(old)];
+      const state = createUrlState({
+        param: "svg",
+        debounceMs: 5,
+        compress: encode,
+        decompress: LZString.decompressFromEncodedURIComponent,
+        location,
+        legacy,
+      });
+      return [state.read(), state.broken(), location.getSearch(), legacy.getSearch()];
+    };
+    assert.deepStrictEqual(start("", `?x=1&svg=${encode("old")}`), ["old", false, `?svg=${encode("old")}`, "?x=1"]);
+    assert.deepStrictEqual(start(`?svg=${encode("new")}`, `?svg=${encode("old")}`), [
+      "new",
+      false,
+      `?svg=${encode("new")}`,
+      "",
+    ]);
+    assert.deepStrictEqual(start("", "?svg=%00%00zzz"), [null, true, "", "?svg=%00%00zzz"]);
+    assert.deepStrictEqual(start("", ""), [null, false, "", ""]);
+  });
+
+  it("only changes made by somebody else are reported, and they cancel what was waiting", async () => {
+    const { state, location } = create();
+    const seen: (string | null)[] = [];
+    state.onForeign((text) => seen.push(text));
+    state.write("own");
+    state.flush();
+    assert.deepStrictEqual(seen, []);
+    state.write("waiting");
+    location.setSearch(`?svg=${LZString.compressToEncodedURIComponent("foreign")}`, "replace");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    assert.deepStrictEqual(seen, ["foreign"]);
+    assert.strictEqual(state.read(), "foreign");
+    location.setSearch("?svg=%00%00zzz", "replace");
+    assert.deepStrictEqual(seen, ["foreign", null]);
+    assert.strictEqual(state.broken(), true);
+  });
 });

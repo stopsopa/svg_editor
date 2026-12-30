@@ -69,5 +69,16 @@ startToolPage({
         fixed: (root) => moveElement(snapshot(root), { x: px(root, 1.3), y: 0 }, PRECISION),
       },
     ),
+    markupCard(
+      "M4",
+      "The right end of the line should go down.",
+      "The box around the line was made higher. The thickness and round ends were stretched with it.",
+      {
+        markup: `<line id="x" x1="20" y1="14" x2="80" y2="24" stroke="#1a73e8" stroke-width="8" stroke-linecap="round"/><g id="page"/>`,
+        button: "end down",
+        naive: (root) => root.querySelector("#x")?.setAttribute("transform", "translate(0 -42) scale(1 4)"),
+        fixed: (root) => root.querySelector("#x")?.setAttribute("y2", "54"),
+      },
+    ),
   ],
 });

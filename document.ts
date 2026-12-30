@@ -199,6 +199,14 @@ async function mountPlayground(config: Config): Promise<void> {
     url.write(text);
   });
 
+  url.onForeign((text) => {
+    if (text !== null && doc.setText(text, "url")) {
+      history.push(text, "action", performance.now());
+
+      show();
+    }
+  });
+
   const restore = (text: string | null): void => {
     if (text !== null) {
       doc.setText(text, "history");

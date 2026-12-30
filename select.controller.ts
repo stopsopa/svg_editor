@@ -2,20 +2,23 @@
  * Select tool: picking with the mouse, marquee, moving, handles for scaling and rotating.
  * Calculations are in selection.lib.ts and transform.lib.ts.
  */
-import { boxOf, distance, rotation, subtract, unionBox, type Point, type Rect } from "./geometry.lib.ts";
+import { boxOf, distance, rotation, snapAngle, subtract, unionBox, type Point, type Rect } from "./geometry.lib.ts";
 import { drawHandle, followPointer, svgElement, type Overlay } from "./overlay.lib.ts";
 import { pickAt, pickInside, type Selection } from "./selection.lib.ts";
 import type { Shortcut } from "./shortcuts.lib.ts";
 import { isKnown } from "./opaque.lib.ts";
 import {
   around,
+  lineEnds,
   moveElement,
+  moveLineEnd,
   rotationAngle,
   scaleFromHandle,
   screenBox,
   takeSnapshot,
   transformElement,
   type Corner,
+  type LineEnd,
   type Precision,
   type Snapshot,
 } from "./transform.lib.ts";
@@ -99,6 +102,16 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
       }
     }
 
+    const [only, ...others] = selection.elements();
+
+    const ends = only && others.length === 0 ? lineEnds(only) : null;
+
+    if (ends) {
+      drawLine(g, ends);
+
+      return;
+    }
+
     for (const element of selection.elements()) {
       const box = screenBox(element);
 
@@ -124,6 +137,50 @@ export function mountSelect(host: SelectHost, options: SelectOptions): SelectCon
     if (marquee) {
       g.append(outline(marquee, { fill: colors.selection, "fill-opacity": 0.08, "data-testid": "marquee" }));
     }
+  }
+
+  /** One line: only its two ends */
+  function drawLine(g: SVGGElement, ends: [Point, Point]): void {
+    const [a, b] = ends.map(overlay.toOverlay);
+
+    g.append(
+      svgElement("line", {
+        ...{ x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: colors.selection },
+        "data-testid": "selected",
+        "data-kind": "known",
+      }),
+    );
+
+    ([1, 2] as LineEnd[]).forEach((end) => {
+      const mark = drawHandle(g, {
+        at: [a, b][end - 1],
+        shape: "circle",
+        size: handleSizePx + 3,
+        hitTolerance: hitTolerancePx,
+        color: colors.selection,
+        testid: `line-end-${end}`,
+      });
+
+      mark.addEventListener("pointerdown", (event) => {
+        if (event.button === 0) {
+          event.stopPropagation();
+
+          startLineEnd(event, end, ends);
+        }
+      });
+    });
+  }
+
+  function startLineEnd(event: PointerEvent, end: LineEnd, ends: [Point, Point]): void {
+    const [moved, other] = end === 1 ? ends : [ends[1], ends[0]];
+
+    const offset = { x: event.clientX - moved.x, y: event.clientY - moved.y };
+
+    follow(event, (client, e, [snapshot]) => {
+      const to = subtract(client, offset);
+
+      moveLineEnd(snapshot, end, e.shiftKey ? snapAngle(other, to, options.snap.angleDeg) : to, options.precision);
+    });
   }
 
   function drawHandles(g: SVGGElement, all: Rect): void {
@@ -450,7 +507,7 @@ export function selectShortcuts(current: () => SelectController | null, options:
     gesture("selectAdd", "Shift+click", "add or remove from selection"),
     gesture("selectMarquee", "drag empty place", "select everything it touches"),
     gesture("selectEnter", "double click", "go inside", "of a group, or edit points of a path"),
-    gesture("selectShift", "Shift+drag", "constrain", "move along 45°, keep proportions, rotate by 15°"),
+    gesture("selectShift", "Shift+drag", "constrain", "move along 45°, keep proportions, rotate by 15°, line at 45°"),
     gesture("selectAlt", "Alt+drag handle", "scale from the middle"),
   ];
 }

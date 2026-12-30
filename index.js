@@ -14,7 +14,7 @@ import { svgElement } from "./overlay.lib.js";
 import { sanitizeSvg } from "./sanitize.lib.js";
 import { filterShortcuts, renderShortcuts } from "./shortcuts.view.js";
 import { createSource } from "./source.js";
-import { mountTools } from "./toolbar.view.js";
+import { decorateHistory, mountTools } from "./toolbar.view.js";
 import "./tooltip.js";
 import { screenBox } from "./transform.lib.js";
 import { mountTree } from "./tree.view.js";
@@ -89,13 +89,13 @@ startPage(null, async (config) => {
     problems.subscribe(() => source.mark(problems.list()));
     source.mark(problems.list());
     function showLength(next) {
-        const length = location.origin.length + location.pathname.length + compress(next).length + 6;
+        const length = location.origin.length + location.pathname.length + compress(next).length + 1;
         byTestId("url-length").textContent = `url ${length}`;
         problems.set("url", length > config.url.warnLength
             ? [
                 {
                     severity: "warning",
-                    message: `the url has ${length} characters, links longer than about 8000 stop working`,
+                    message: `the url has ${length} characters, some programs for chat and mail cut such long links`,
                 },
             ]
             : []);
@@ -106,6 +106,20 @@ startPage(null, async (config) => {
         url.write(initial);
         url.flush();
     }
+    // another link opened in this tab: the page is not loaded again when only the hash is different
+    url.onForeign((next) => {
+        if (next !== null && editor.replace(next, "url")) {
+            tell("Opened from the url. The previous document is under undo", "success");
+        }
+        else if (url.broken() || next !== null) {
+            // the current document is fine, the broken one was never shown
+            problems.set("source", []);
+            tell("The document in the url can't be read", "danger");
+        }
+        else {
+            url.write(doc.text());
+        }
+    });
     doc.subscribe(({ origin, text: next, preview }) => {
         if (origin !== "text") {
             source.set(next);
@@ -206,6 +220,7 @@ startPage(null, async (config) => {
     });
     const undo = byTestId("undo");
     const redo = byTestId("redo");
+    decorateHistory({ undo, redo }, editor);
     undo.addEventListener("click", editor.undo);
     redo.addEventListener("click", editor.redo);
     function update() {

@@ -53,10 +53,10 @@ test("broken source: the drawing waits, the error has a position", async ({ page
 test("the url is always a copy of the document", async ({ page }) => {
   await openPage(page, "/document.html");
   await page.getByTestId("recolor").click();
-  await expect(page).toHaveURL(/svg=/);
+  await expect(page).toHaveURL(/#./);
   const url = page.url();
   const text = await sourceText(page);
-  expect(LZString.decompressFromEncodedURIComponent(new URL(url).searchParams.get("svg") as string)).toBe(text);
+  expect(LZString.decompressFromEncodedURIComponent(new URL(url).hash.slice(1))).toBe(text);
   await openPage(page, url);
   expect(await sourceText(page)).toBe(text);
   await expect(rect(page)).toHaveAttribute("fill", "#d93025");
@@ -64,7 +64,7 @@ test("the url is always a copy of the document", async ({ page }) => {
 
 test("a dangerous link is cleaned", async ({ page }) => {
   const text = fs.readFileSync("fixtures/attacks/onclick.svg", "utf8");
-  await openPage(page, `/document.html?svg=${LZString.compressToEncodedURIComponent(text)}`);
+  await openPage(page, `/document.html#${LZString.compressToEncodedURIComponent(text)}`);
   await expect(page.getByTestId("problem")).toContainText("onclick");
   expect(await sourceText(page)).not.toContain("onclick");
 });

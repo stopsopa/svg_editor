@@ -153,7 +153,7 @@ export function mountFiles(host: HTMLElement, workspace: Workspace, { tell, url 
     copy(address, "URL");
 
     if (address.length > config.url.warnLength) {
-      tell(`The url has ${address.length} characters, some servers refuse such long ones`, "warning");
+      tell(`The url has ${address.length} characters, some programs for chat and mail cut such long ones`, "warning");
     }
   });
 

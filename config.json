@@ -111,7 +111,7 @@
   "url": {
     "param": "svg",
     "debounceMs": 300,
-    "warnLength": 6000
+    "warnLength": 30000
   },
   "editor": {
     "parseDebounceMs": 300,

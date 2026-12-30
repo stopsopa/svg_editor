@@ -65,7 +65,7 @@ export const defaults = {
   // parts of the frame of the document, like in filter
   pathops: { tolerance: 0.002, distance: 0.04, corners: "round" },
   history: { limit: 200, typingPauseMs: 600 },
-  url: { param: "svg", debounceMs: 300, warnLength: 6000 },
+  url: { param: "svg", debounceMs: 300, warnLength: 30000 },
   editor: { parseDebounceMs: 300, theme: "chrome", fontSize: 13 },
   // id of a shortcut -> its keys. Empty here: a shortcut which is not in config.json has keys given by its tool
   shortcuts: {} as Record<string, string[]>,

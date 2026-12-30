@@ -58,6 +58,28 @@ const ACTION_AREAS: Record<string, string> = {
   mask: "M12 7a5 5 0 0 0 0 10z",
 };
 
+/** Temporary drawings too, until real icons are picked */
+const HISTORY_ICONS = {
+  undo: "M8 5L4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11H9",
+  redo: "M16 5l4 4-4 4M20 9H10a5.5 5.5 0 0 0 0 11h5",
+};
+
+/** Undo and redo which were buttons with text: an icon, the name for screen readers, a tooltip with the shortcut */
+export function decorateHistory(buttons: Record<keyof typeof HISTORY_ICONS, HTMLElement>, editor: Editor): void {
+  for (const id of ["undo", "redo"] as const) {
+    const button = buttons[id];
+
+    const keys = editor.shortcuts.list().find((s) => s.id === id)?.keys[0];
+
+    button.ariaLabel = id;
+
+    button.dataset.tip = `${id}${keys ? ` ${display(keys, isMac())}` : ""}\nOne history for the canvas and the source`;
+
+    button.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"
+      stroke-linecap="round" stroke-linejoin="round" data-icon-placeholder="${id}"><path d="${HISTORY_ICONS[id]}"/></svg>`;
+  }
+}
+
 export function mountTools(host: HTMLElement, editor: Editor, tools: Tool[]): void {
   const keys = (id: string): string => {
     const found = editor.shortcuts.list().find((s) => s.id === `tool-${id}`);
