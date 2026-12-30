@@ -51,4 +51,17 @@ describe("sanitize.lib.test.ts: describeRemoved", () => {
 
     assert.deepStrictEqual(describeRemoved([{ kind: "attribute", name: "sketch:type", on: "g" }]), ["removed 1 program specific attribute (Inkscape, Sketch, …)"]);
   });
+
+  it("removed comments are reported in one line, with the words of the first", () => {
+    assert.deepStrictEqual(describeRemoved([{ kind: "comment", name: "licence: MIT" }]), ['removed a comment ("licence: MIT"): comments are not kept']);
+
+    assert.deepStrictEqual(
+      describeRemoved([
+        { kind: "comment", name: "licence: MIT" },
+        { kind: "element", name: "script" },
+        { kind: "comment", name: "made with love" },
+      ]),
+      ["removed <script>", 'removed 2 comments ("licence: MIT", …): comments are not kept'],
+    );
+  });
 });

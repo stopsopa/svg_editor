@@ -1,0 +1,61 @@
+/* Styles of transform.html: the drawing next to the readouts. */
+@import url("./coords.css");
+
+.tf-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tf-muted {
+  color: var(--color-muted);
+}
+
+.tf-columns {
+  display: grid;
+  grid-template-columns: 600px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.tf-canvas {
+  position: relative;
+  width: 600px;
+  height: 360px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+  touch-action: none;
+  
+  outline: none;
+}
+
+.tf-table {
+  border-collapse: collapse;
+  margin-bottom: 12px;
+
+  th,
+  td {
+    text-align: left;
+    padding: 4px 16px 4px 0;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: normal;
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+
+  code {
+    overflow-wrap: anywhere;
+  }
+}
+
+.tf-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}

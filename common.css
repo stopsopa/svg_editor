@@ -245,3 +245,666 @@ code {
     }
   }
 }
+
+/* ---- list of shortcuts, rendered by mountShortcutsTab() of shortcuts.lib.ts (editor and case study) ---- */
+.shortcuts {
+  font-size: 13px;
+
+  .shortcuts-note {
+    margin: 0 0 10px;
+    color: var(--color-muted);
+  }
+
+  .shortcuts-empty {
+    color: var(--color-muted);
+  }
+
+  .shortcuts-section {
+    margin-bottom: 14px;
+
+    h3 {
+      margin: 0 0 4px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--color-muted);
+    }
+
+    &[data-active="true"] h3 {
+      color: var(--color-primary);
+    }
+
+    &[data-active="false"] table {
+      opacity: 0.55;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    td {
+      padding: 4px 8px 4px 0;
+      vertical-align: top;
+      border-top: 1px solid var(--color-border);
+    }
+  }
+
+  .shortcuts-active {
+    margin-left: 8px;
+    padding: 0 6px;
+    border-radius: 8px;
+    background: var(--color-primary);
+    color: #ffffff;
+    font-size: 10px;
+  }
+
+  .shortcuts-keys {
+    width: 110px;
+    white-space: nowrap;
+  }
+
+  kbd,
+  .shortcuts-gesture {
+    display: inline-block;
+    margin: 0 4px 2px 0;
+    padding: 0 5px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-bg-soft);
+    font-family: inherit;
+    font-size: 12px;
+    white-space: normal;
+  }
+
+  .shortcuts-gesture {
+    border-style: dashed;
+  }
+
+  .shortcuts-badge {
+    margin-left: 6px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: #fde293;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .shortcuts-explanation {
+    color: var(--color-muted);
+    font-size: 12px;
+  }
+}
+
+/* ---- buttons of registered actions, made by bindAction() of actions.lib.ts ---- */
+.actions-oneway {
+  margin-left: 4px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: #fde293;
+  color: var(--color-text);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* tooltip: a popover="hint", visible only while open (never set display on a closed popover) */
+.actions-tooltip {
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 8px;
+  max-width: 280px;
+  background: #3c4043;
+  color: #ffffff;
+  font-size: 12px;
+  --popover-offset: 6px;
+  /* a tooltip only tells: it never takes a click meant for what it happens to cover */
+  pointer-events: none;
+}
+
+/* ---- pieces created by mountFileio() of fileio.lib.ts (editor and case study) ---- */
+
+/* a file is being dragged over the page: it can be dropped anywhere */
+[data-dropping="true"]::after {
+  content: "Drop the SVG file to open it";
+  position: fixed;
+  inset: 8px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px dashed var(--color-primary);
+  border-radius: 12px;
+  background: #1a73e81f;
+  color: var(--color-primary);
+  font-size: 22px;
+  pointer-events: none;
+}
+
+.fileio-presets {
+  margin-bottom: 16px;
+}
+
+.fileio-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* popconfirm: looks only while open (never set display on a closed popover) */
+.fileio-confirm {
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
+
+  p {
+    margin: 0 0 8px;
+  }
+}
+
+popover-modal:not(:defined) {
+  display: none;
+}
+
+/* ---- Layers panel, rendered by mountTree() of tree.lib.ts (editor and case study) ---- */
+.tree {
+  font-size: 13px;
+
+  .tree-note {
+    margin: 0 0 6px;
+    padding: 0 10px;
+    color: var(--color-muted);
+    font-size: 11px;
+  }
+
+  .tree-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .tree-empty {
+    padding: 4px 10px;
+    color: var(--color-muted);
+  }
+
+  .tree-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px 2px 0;
+    cursor: default;
+    border-top: 2px solid transparent;
+    border-bottom: 2px solid transparent;
+
+    &:hover {
+      background: var(--color-bg-soft);
+    }
+
+    &[data-selected="true"] {
+      background: #e8f0fe;
+    }
+
+    &[data-hidden="true"] .tree-label,
+    &[data-locked="true"] .tree-label {
+      color: var(--color-muted);
+    }
+
+    /* where the dragged row will land */
+    &[data-drop="above"] {
+      border-top-color: var(--color-primary);
+    }
+
+    &[data-drop="below"] {
+      border-bottom-color: var(--color-primary);
+    }
+
+    &[data-drop="inside"] {
+      outline: 2px solid var(--color-primary);
+      outline-offset: -2px;
+    }
+  }
+
+  .tree-toggle {
+    width: 16px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-muted);
+    cursor: pointer;
+    font: inherit;
+  }
+
+  .tree-tag {
+    color: var(--color-muted);
+    font-size: 11px;
+  }
+
+  .tree-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-muted);
+  }
+
+  .tree-label-id {
+    color: var(--color-text);
+  }
+
+  .tree-rename {
+    min-width: 0;
+    width: 120px;
+    font: inherit;
+  }
+
+  .tree-spacer {
+    flex: 1;
+  }
+
+  .tree-button {
+    padding: 0 5px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-bg);
+    color: var(--color-muted);
+    font: inherit;
+    font-size: 10px;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      background: var(--color-warning);
+      border-color: var(--color-warning);
+      color: #ffffff;
+    }
+  }
+
+  .tree-definitions {
+    margin-top: 8px;
+    border-top: 1px solid var(--color-border);
+
+    summary {
+      padding: 4px 10px;
+      color: var(--color-muted);
+      cursor: pointer;
+    }
+  }
+}
+
+/* chips of kinds and the badge of sealed elements in the Layers panel */
+.tree {
+  .tree-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 0 10px 6px;
+  }
+
+  .tree-chip {
+    padding: 0 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    background: var(--color-bg);
+    color: var(--color-muted);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #ffffff;
+    }
+  }
+
+  .tree-chip-action {
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+
+  .tree-badge {
+    padding: 0 5px;
+    border: 1px dashed var(--color-muted);
+    border-radius: 8px;
+    color: var(--color-muted);
+    font-size: 10px;
+  }
+}
+
+/* ---- colour picker, rendered by mountColorPicker() of color.lib.ts ---- */
+.color {
+  .color-swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+
+  .color-swatch {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 4px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-bg);
+    color: var(--color-muted);
+    font: inherit;
+    font-size: 10px;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 1px;
+    }
+
+    &[data-kind="none"] {
+      background: linear-gradient(to top right, transparent 46%, var(--color-error) 46%, var(--color-error) 54%, transparent 54%);
+    }
+  }
+
+  .color-free {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 8px;
+    align-items: start;
+  }
+
+  .color-dialog {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    background: none;
+    cursor: pointer;
+
+    /* it cannot show what the shape is painted with: not presented as the current colour */
+    &[data-unknown] {
+      opacity: 0.35;
+    }
+  }
+}
+
+/* ---- stroke and fill panel, rendered by mountStylePanel() of style.lib.ts ---- */
+.style-panel {
+  font-size: 13px;
+
+  .style-empty {
+    color: var(--color-muted);
+  }
+
+  .style-row {
+    padding: 8px 0;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .style-name {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .style-source {
+    flex: 1;
+    color: var(--color-muted);
+    font-weight: normal;
+    font-size: 11px;
+  }
+
+  .style-reset {
+    padding: 0 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-bg);
+    color: var(--color-muted);
+    font: inherit;
+    font-size: 10px;
+    cursor: pointer;
+
+    &[disabled] {
+      visibility: hidden;
+    }
+  }
+
+  .style-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .style-choice {
+    min-width: 26px;
+    padding: 1px 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-bg);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #ffffff;
+    }
+  }
+
+  .style-stepper {
+    display: flex;
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .style-field {
+    width: 70px;
+    padding: 2px 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    font: inherit;
+  }
+
+  .style-row[data-mixed="true"] .style-name::after {
+    content: "mixed";
+    padding: 0 5px;
+    border-radius: 8px;
+    background: #fde293;
+    font-size: 10px;
+    font-weight: normal;
+  }
+}
+
+/* ---- gradient editor, rendered by mountGradientEditor() of paint.lib.ts ---- */
+.gradient {
+  font-size: 12px;
+
+  .gradient-kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 6px 0;
+  }
+
+  .gradient-kind {
+    padding: 1px 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-bg);
+    font: inherit;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #ffffff;
+    }
+  }
+
+  .gradient-info {
+    margin: 4px 0;
+    color: var(--color-muted);
+  }
+
+  /* click on it to add a stop */
+  .gradient-strip {
+    height: 18px;
+    margin: 6px 0;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    cursor: copy;
+  }
+
+  .gradient-stop {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  .gradient-swatch {
+    width: 14px;
+    height: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+  }
+
+  .gradient-field {
+    width: 52px;
+    padding: 1px 4px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    font: inherit;
+  }
+
+  .gradient-color {
+    width: 90px;
+  }
+
+  .gradient-vector {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .gradient-units {
+    flex-basis: 100%;
+    color: var(--color-muted);
+  }
+
+  .gradient-label {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+}
+
+/* ---- text tool: the box to type in, and the panel of the font (text.lib.ts) ---- */
+.text-input {
+  position: absolute;
+  z-index: 2;
+  min-width: 160px;
+  padding: 4px 6px;
+  border: 2px solid var(--color-primary);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--color-text);
+  font: 13px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+  resize: both;
+}
+
+.text-panel {
+  font-size: 13px;
+
+  .text-note {
+    margin: 0 0 8px;
+    color: var(--color-muted);
+    font-size: 11px;
+  }
+
+  .text-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .text-size {
+    width: 80px;
+  }
+
+  .text-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 8px;
+  }
+
+  .text-choice {
+    padding: 1px 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-bg);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #ffffff;
+    }
+  }
+}
+
+/* ---- effects panel, rendered by mountFilterPanel() of filter.lib.ts ---- */
+.filter-panel {
+  font-size: 12px;
+
+  .filter-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 6px 0;
+  }
+
+  .filter-choice {
+    padding: 1px 6px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-bg);
+    font: inherit;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+      background: var(--color-primary);
+      border-color: var(--color-primary);
+      color: #ffffff;
+    }
+
+    &[disabled] {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+
+  .filter-note {
+    margin: 4px 0;
+    color: var(--color-muted);
+  }
+
+  .filter-slider {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr) 40px;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+
+  .filter-color {
+    width: 100px;
+    padding: 1px 4px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    font: inherit;
+  }
+}

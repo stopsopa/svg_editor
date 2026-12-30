@@ -1002,6 +1002,8 @@ export type BezierController = {
   deleteSelected: () => void;
   // moves selected anchors by a number of local units
   nudge: (dx: number, dy: number) => void;
+  // would a press at that point of the window grab an anchor, a handle or a segment of this path
+  hits: (client: Point) => boolean;
   destroy: () => void;
 };
 
@@ -1509,6 +1511,7 @@ export function mountBezier(canvas: HTMLElement, path: SVGPathElement, overlay: 
 
       apply(edited, "end");
     },
+    hits: (client) => hitTest(model, client, toScreen, options.hitTolerancePx) !== null,
     destroy: () => {
       releaseCapture();
 

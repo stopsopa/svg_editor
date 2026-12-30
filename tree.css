@@ -1,0 +1,54 @@
+/*
+ * Styles of tree.html: the drawing with its overlay next to the Layers panel.
+ * The looks of the panel itself (.tree-*) are in common.css, because the editor shows the same component.
+ */
+@import url("./coords.css");
+
+.tr-columns {
+  display: grid;
+  grid-template-columns: 480px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.tr-canvas {
+  position: relative;
+  width: 480px;
+  height: 300px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+  touch-action: none;
+  outline: none;
+}
+
+.tr-panel {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 8px 0;
+  max-height: 420px;
+  overflow: auto;
+}
+
+.tr-table {
+  border-collapse: collapse;
+  margin: 12px 0;
+
+  th,
+  td {
+    text-align: left;
+    padding: 4px 16px 4px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  th {
+    font-weight: normal;
+    color: var(--color-muted);
+  }
+}
+
+.tr-text {
+  margin-top: 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}

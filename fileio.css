@@ -1,0 +1,69 @@
+/*
+ * Styles of fileio.html: the drawing next to its text and the messages.
+ * The looks of what fileio.lib.ts itself creates (drop highlight, dialog fields, confirm) are in common.css,
+ * because the editor shows the same pieces.
+ */
+@import url("./coords.css");
+
+.fi-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.fi-columns {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.fi-canvas {
+  width: 280px;
+  height: 280px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+
+  &:focus {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+  }
+}
+
+.fi-text {
+  max-height: 180px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.fi-muted {
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.fi-messages {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--color-muted);
+
+  [data-intent="danger"] {
+    color: var(--color-error);
+  }
+
+  [data-intent="warning"] {
+    color: var(--color-warning);
+  }
+}
+
+.fi-result {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--color-muted);
+
+  &[data-changed="false"] {
+    color: var(--color-error);
+  }
+}

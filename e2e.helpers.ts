@@ -75,3 +75,111 @@ export function expectNoProblems(problems: Problems): void {
 
   expect(problems.requests, "failed requests").toEqual([]);
 }
+
+// ---- the main editor (index.html): what the flows through the whole editor share ------------------------
+
+/**
+ * The text of the source pane of the editor.
+ */
+export async function editorText(page: Page): Promise<string> {
+  return page.evaluate(async () => {
+    const element = document.getElementById("source") as HTMLElement & { ready: Promise<{ component: { value: string } }> };
+
+    const ready = await element.ready;
+
+    return ready.component.value;
+  });
+}
+
+/**
+ * Replaces the whole text of the source pane the way a user does (select all, type) and fits the
+ * drawing into the canvas, so that its objects are big enough to work on.
+ */
+export async function editorOpen(page: Page, text: string): Promise<void> {
+  const applied = Number(await page.getByTestId("canvas").getAttribute("data-applied"));
+
+  await page.locator("#source .ace_content").click();
+
+  await page.keyboard.press("ControlOrMeta+A");
+
+  await page.keyboard.insertText(text);
+
+  await expect(page.getByTestId("canvas")).toHaveAttribute("data-applied", String(applied + 1));
+
+  await page.getByTestId("zoom-fit").click();
+}
+
+/**
+ * A point given in the units of an element of the drawing of the editor, in the window.
+ */
+export async function editorPoint(page: Page, selector: string, local: { x: number; y: number }): Promise<{ x: number; y: number }> {
+  return page.getByTestId("artwork").evaluate(
+    (host, [css, point]) => {
+      const element = (host.shadowRoot as ShadowRoot).querySelector(css as string) as SVGGraphicsElement;
+
+      const matrix = element.getScreenCTM() as DOMMatrix;
+
+      const at = point as { x: number; y: number };
+
+      return { x: at.x * matrix.a + at.y * matrix.c + matrix.e, y: at.x * matrix.b + at.y * matrix.d + matrix.f };
+    },
+    [selector, local] as [string, { x: number; y: number }],
+  );
+}
+
+/**
+ * Draws two svg texts as images, the way a saved file is shown anywhere, and counts the pixels in which
+ * they differ. size: the canvas both are drawn into.
+ */
+export async function pixelDifference(page: Page, first: string, second: string, size: { width: number; height: number }): Promise<{ different: number; painted: number }> {
+  return page.evaluate(
+    async ([a, b, box]) => {
+      const draw = async (svg: string): Promise<Uint8ClampedArray> => {
+        const image = new Image();
+
+        const loaded = new Promise((resolve, reject) => {
+          image.onload = resolve;
+
+          image.onerror = () => reject(new Error("the svg could not be drawn as an image"));
+        });
+
+        image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+        await loaded;
+
+        const canvas = document.createElement("canvas");
+
+        canvas.width = (box as { width: number }).width;
+
+        canvas.height = (box as { height: number }).height;
+
+        const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+        return context.getImageData(0, 0, canvas.width, canvas.height).data;
+      };
+
+      const one = await draw(a as string);
+
+      const two = await draw(b as string);
+
+      let different = 0;
+
+      let painted = 0;
+
+      for (let index = 0; index < one.length; index += 4) {
+        if (one[index + 3] > 0) {
+          painted += 1;
+        }
+
+        if (one[index] !== two[index] || one[index + 1] !== two[index + 1] || one[index + 2] !== two[index + 2] || one[index + 3] !== two[index + 3]) {
+          different += 1;
+        }
+      }
+
+      return { different, painted };
+    },
+    [first, second, size] as [string, string, { width: number; height: number }],
+  );
+}

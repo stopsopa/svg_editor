@@ -1,0 +1,81 @@
+/*
+ * Styles of shortcuts.html: the try-it stage (canvas box, field, source stand-in, log) next to the Shortcuts tab.
+ * The looks of the tab itself (.shortcuts-*) are in common.css, because the editor shows the same component.
+ */
+@import url("./coords.css");
+
+.sc-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.sc-row {
+  margin-bottom: 8px;
+}
+
+.sc-canvas {
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+  color: var(--color-muted);
+  cursor: pointer;
+
+  &:focus {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+    color: var(--color-text);
+  }
+}
+
+.sc-ace {
+  display: block;
+
+  textarea {
+    width: 100%;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+  }
+}
+
+.sc-muted {
+  color: var(--color-muted);
+}
+
+.sc-log {
+  margin: 0;
+  padding-left: 18px;
+  min-height: 110px;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.sc-tab {
+  max-height: 560px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.sc-table {
+  border-collapse: collapse;
+
+  th,
+  td {
+    text-align: left;
+    padding: 4px 16px 4px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+.sc-problems {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: var(--color-error);
+}

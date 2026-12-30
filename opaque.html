@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Opaque elements</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./opaque.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./opaque.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>Everything the editor has no tool for</h2>
+        <p>
+          A real SVG holds images, <code>&lt;use&gt;</code>, text set letter by letter, <code>&lt;switch&gt;</code>, animations. An editor
+          of icons cannot edit all of that. It also must not throw it away or flatten it. So every element falls
+          into one of three classes:
+        </p>
+        <table class="op-table">
+          <tbody>
+            <tr><th>known</th><td>a tool can edit it: paths, basic shapes, groups</td></tr>
+            <tr><th>opaque</th><td>everything else which is drawn. Kept exactly as it is, a <strong>sealed box</strong>: select, move, scale, reorder, group, remove. All of it from the outside, through the <code>transform</code> attribute. No tool ever writes inside</td></tr>
+            <tr><th>definition</th><td>not drawn where it stands (<code>&lt;defs&gt;</code>, <code>&lt;style&gt;</code>, gradients): no box, listed apart in Layers</td></tr>
+          </tbody>
+        </table>
+        <p>
+          Opaque is the default: there is no list of unsupported elements. Whatever is drawn and has no tool is
+          handled like this. What the sanitiser considers unsafe never arrives: it is removed and reported.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>The picture, the star (a <code>&lt;use&gt;</code>), the word with a raised red part and the green box in a <code>&lt;switch&gt;</code> are opaque: their box is dashed. The pink box is animated in the file; here it stands still.</p>
+        <div class="gcp-css op-row">
+          <button type="button" class="secondary gcp-small" data-testid="op-nudge">move selected 10 to the right</button>
+          <button type="button" class="secondary gcp-small gcp-error" data-testid="op-remove">remove selected</button>
+          <button type="button" class="secondary gcp-small" data-testid="op-undo" disabled>undo</button>
+        </div>
+        <div class="op-columns">
+          <div>
+            <div class="op-canvas" data-testid="op-canvas" tabindex="0"></div>
+            <table class="op-table">
+              <tbody>
+                <tr><th>selected</th><td data-testid="op-selected">nothing</td></tr>
+                <tr><th>class</th><td data-testid="op-class">-</td></tr>
+                <tr><th>note</th><td data-testid="op-about">-</td></tr>
+                <tr><th>removed on the way in</th><td data-testid="op-removed">-</td></tr>
+                <tr><th>steps of history</th><td data-testid="op-commits">0</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="op-panel" data-testid="op-panel"></div>
+        </div>
+        <pre class="case-code op-text" data-testid="op-text"></pre>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="Q1" data-testid="gallery-Q1">
+            <h3>Q1: lost on the way in</h3>
+            <p>An editor which keeps only what it understands returns a file with holes. Everything safe is let through as it is, character for character.</p>
+          </article>
+          <article class="gallery-card" id="Q2" data-testid="gallery-Q2">
+            <h3>Q2: a tool writes inside</h3>
+            <p>A paint panel adding <code>fill</code> to an <code>&lt;image&gt;</code>, a node tool trying to read its outline. Every tool asks first whether the class of the element allows what it wants to do.</p>
+          </article>
+          <article class="gallery-card" id="Q3" data-testid="gallery-Q3">
+            <h3>Q3: moving rewrites the element</h3>
+            <p>Moving an image by changing its <code>x</code> and <code>y</code> works for an image, but not for a <code>&lt;switch&gt;</code> or a text with per-letter positions. A move changes only the <code>transform</code> attribute, for every kind.</p>
+          </article>
+          <article class="gallery-card" id="Q4" data-testid="gallery-Q4">
+            <h3>Q4: the transform it had is destroyed</h3>
+            <p>The star is already rotated. Replacing its transform by a translate would straighten it. The move is combined with what is there.</p>
+          </article>
+          <article class="gallery-card" id="Q5" data-testid="gallery-Q5">
+            <h3>Q5: a box of no size</h3>
+            <p>An empty group draws nothing. Its box is a point at the origin: a marquee passing there would select it, and nothing would show what is selected.</p>
+          </article>
+          <article class="gallery-card" id="Q6" data-testid="gallery-Q6">
+            <h3>Q6: an animated element leaves its box</h3>
+            <p>The pink box moves from side to side in the file. On the canvas animations are paused: a view setting, nothing is written into the SVG, and the downloaded file plays again.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

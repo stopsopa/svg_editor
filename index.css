@@ -23,10 +23,16 @@
 
   .editor-toolbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 6px 10px;
     padding: 6px 12px;
     border-bottom: 1px solid var(--color-border);
+
+    /* a narrow window gets a second row of buttons, never labels broken into two lines */
+    button {
+      white-space: nowrap;
+    }
   }
 
   .editor-toolbar-label {
@@ -81,7 +87,7 @@
     border-top: 1px solid var(--color-border);
 
     .editor-pane-body {
-      padding: 8px 12px;
+      padding: 6px 0;
     }
   }
 
@@ -96,6 +102,20 @@
     overflow: hidden;
     touch-action: none;
     outline: none;
+
+    &[data-tool="draw"] {
+      cursor: crosshair;
+    }
+
+    &[data-draw="text"] {
+      cursor: text;
+    }
+
+    /* focus decides which shortcuts work (PLAN.md 6.3): it has to be visible */
+    &:focus {
+      outline: 2px solid #1a73e866;
+      outline-offset: -2px;
+    }
 
     &[data-background="checker"] {
       background: repeating-conic-gradient(#eceff1 0% 25%, #ffffff 0% 50%) 0 0 / 16px 16px;
@@ -143,6 +163,42 @@
       display: flex;
       gap: 12px;
     }
+  }
+
+  .editor-pathops {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .editor-offset {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    input {
+      width: 48px;
+      padding: 2px 6px;
+      border: 1px solid var(--color-border);
+      border-radius: 4px;
+      font: inherit;
+    }
+  }
+
+  .editor-gradient {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .editor-shape {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 12px;
+    margin-top: 14px;
   }
 
   .editor-group-document {

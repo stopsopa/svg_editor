@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pen tool</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./pen.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./pen.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>A path which does not exist yet</h2>
+        <p>
+          Editing a path moves points which are there. The pen creates them: the shape grows with every press, and the
+          same press means different things depending on what came before: the first anchor, the next one, the
+          one which closes the shape.
+        </p>
+        <table class="pn-table">
+          <tbody>
+            <tr><th>click</th><td>a corner: straight segment from the previous anchor</td></tr>
+            <tr><th>press and drag</th><td>a curve: the drag pulls two handles out of the anchor</td></tr>
+            <tr><th><kbd>⌥</kbd> while dragging</th><td>only the handle of the next segment follows: a corner between two curves</td></tr>
+            <tr><th><kbd>⇧</kbd></th><td>45 degree steps, as seen on screen</td></tr>
+            <tr><th>press the first anchor</th><td>closes the path</td></tr>
+            <tr><th><kbd>Enter</kbd></th><td>finishes the path open. Switching the tool does the same: nothing is silently lost</td></tr>
+            <tr><th><kbd>Backspace</kbd></th><td>removes the last anchor, drawing goes on</td></tr>
+            <tr><th><kbd>Esc</kbd></th><td>throws the path away</td></tr>
+          </tbody>
+        </table>
+        <p>A finished path is one step of history. The path gets the paint of a new object from <code>config.json</code>.</p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>Click and drag on the canvas. The dashed box is a group which is rotated and scaled: choose it to draw inside of it, in its own coordinates.</p>
+        <div class="gcp-css pn-row">
+          <div class="button-group">
+            <button type="button" class="gcp-small" data-testid="pn-into-root">draw into the root</button>
+            <button type="button" class="secondary gcp-small" data-testid="pn-into-group">draw into the tilted group</button>
+          </div>
+          <button type="button" class="secondary gcp-small" data-testid="pn-finish">finish (Enter)</button>
+          <button type="button" class="secondary gcp-small" data-testid="pn-back">remove last (Backspace)</button>
+          <button type="button" class="secondary gcp-small" data-testid="pn-cancel">cancel (Esc)</button>
+          <button type="button" class="secondary gcp-small" data-testid="pn-reset">reset</button>
+        </div>
+        <div class="pn-columns">
+          <div class="pn-canvas" data-testid="pn-canvas" tabindex="0"></div>
+          <div>
+            <table class="pn-table">
+              <tbody>
+                <tr><th>state</th><td data-testid="pn-status">nothing is being drawn</td></tr>
+                <tr><th>path being drawn</th><td><code data-testid="pn-d"></code></td></tr>
+                <tr><th>last finished path</th><td><code data-testid="pn-last"></code></td></tr>
+                <tr><th>paths drawn</th><td data-testid="pn-count">0</td></tr>
+                <tr><th>steps of history</th><td data-testid="pn-commits">0</td></tr>
+              </tbody>
+            </table>
+            <pre class="case-code pn-text" data-testid="pn-text"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="N1" data-testid="gallery-N1">
+            <h3>N1: a trembling click becomes a curve</h3>
+            <p>No hand is perfectly still: between press and release the pointer moves a pixel or two. Taken as a drag it makes a curved anchor with handles too small to see, and the "straight" line bends. A move smaller than <code>pointer.clickTolerancePx</code> is a click.</p>
+          </article>
+          <article class="gallery-card" id="N2" data-testid="gallery-N2">
+            <h3>N2: closing spoils the first anchor</h3>
+            <p>The first anchor already has the handle drawn at the very beginning. Closing must not overwrite it. A drag while closing shapes only the incoming side.</p>
+          </article>
+          <article class="gallery-card" id="N3" data-testid="gallery-N3">
+            <h3>N3: anchors away from the cursor</h3>
+            <p>Inside of a rotated and scaled group one pixel is not one unit and "right" is not +x. The pointer is converted into the coordinates of the group the path is drawn in.</p>
+            <p class="gallery-try">Try: draw into the tilted group. Anchors land under the cursor.</p>
+          </article>
+          <article class="gallery-card" id="N4" data-testid="gallery-N4">
+            <h3>N4: a half made path left behind, or work lost</h3>
+            <p>While drawing, the path is in the drawing but not yet in history. Esc removes it completely; Enter or leaving the tool keeps it as one step. With a single anchor there is nothing to keep.</p>
+          </article>
+          <article class="gallery-card" id="N5" data-testid="gallery-N5">
+            <h3>N5: a segment of no length</h3>
+            <p>A double click presses twice on the same spot. A second anchor there makes a segment with no length: invisible, but it breaks line joins and later editing. A press on the last anchor adds nothing.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

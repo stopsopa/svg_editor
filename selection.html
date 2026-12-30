@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Selection</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./selection.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./selection.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>The thing under the cursor is rarely the thing meant</h2>
+        <p>
+          A drawing is nested: a click lands on a small leaf, the user means the group it belongs to. So the selection
+          works on <strong>one level at a time</strong>: the whole drawing, or a group which was entered. A click selects the
+          child of that level which contains the thing hit. A double click on a group goes inside of it; a click
+          outside goes back out.
+        </p>
+        <p>
+          The selection is editor state: it is never written into the SVG. Grouping, ungrouping, changing the drawing
+          order and deleting do change the file, each as one step.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>
+          Click an object; <kbd>⇧</kbd> + click adds or removes one; drag on empty space selects everything the rectangle touches.
+          The green badge is a rotated group with a nested group inside: double click it to go in.
+        </p>
+        <div class="gcp-css sl-row">
+          <button type="button" class="secondary gcp-small" data-testid="sl-all">select all</button>
+          <button type="button" class="secondary gcp-small" data-testid="sl-group">group</button>
+          <button type="button" class="secondary gcp-small" data-testid="sl-ungroup">ungroup</button>
+          <button type="button" class="secondary gcp-small" data-testid="sl-forward">bring forward</button>
+          <button type="button" class="secondary gcp-small" data-testid="sl-backward">send backward</button>
+          <button type="button" class="secondary gcp-small gcp-error" data-testid="sl-delete">delete</button>
+          <button type="button" class="secondary gcp-small" data-testid="sl-leave">leave group</button>
+          <button type="button" class="secondary gcp-small" data-testid="sl-reset">reset</button>
+        </div>
+        <div class="sl-columns">
+          <div class="sl-canvas" data-testid="sl-canvas" tabindex="0"></div>
+          <div>
+            <table class="sl-table">
+              <tbody>
+                <tr><th>selected</th><td data-testid="sl-selected">nothing</td></tr>
+                <tr><th>level</th><td data-testid="sl-scope">root</td></tr>
+                <tr><th>order on this level (last = on top)</th><td data-testid="sl-order"></td></tr>
+                <tr><th>last refusal</th><td data-testid="sl-message">-</td></tr>
+                <tr><th>changes of the file</th><td data-testid="sl-commits">0</td></tr>
+              </tbody>
+            </table>
+            <pre class="case-code sl-text" data-testid="sl-text"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="L1" data-testid="gallery-L1">
+            <h3>L1: the click takes a leaf out of its group</h3>
+            <p>Selecting whatever element is under the cursor picks the tick of the badge. Moving it tears the badge apart. Here the click selects the badge; the tick is reached by going inside.</p>
+            <p class="gallery-try">Try: click the tick. Then double click it, twice.</p>
+          </article>
+          <article class="gallery-card" id="L2" data-testid="gallery-L2">
+            <h3>L2: an upright box around a rotated object</h3>
+            <p>The box the browser reports for an element is always upright. Around a rotated group it is bigger than the object and its corners are nowhere near the corners of the object. The outline here is the object's own box carried through all its transforms.</p>
+            <p class="gallery-try">Try: select the badge, then go inside and select the tick.</p>
+          </article>
+          <article class="gallery-card" id="L3" data-testid="gallery-L3">
+            <h3>L3: the marquee reaching into groups</h3>
+            <p>A rectangle dragged over half of the badge must not select the circle alone. The marquee selects whole objects of the current level which it touches.</p>
+            <p class="gallery-try">Try: drag a rectangle from empty space over a part of the badge.</p>
+          </article>
+          <article class="gallery-card" id="L4" data-testid="gallery-L4">
+            <h3>L4: reordering shuffles the rest of the file</h3>
+            <p>"Bring forward" swaps two objects. Everything else (other objects, definitions, the white space between them) stays exactly where it was, and the topmost object stays the topmost.</p>
+            <p class="gallery-try">Try: select the blue square, bring it forward twice.</p>
+          </article>
+          <article class="gallery-card" id="L5" data-testid="gallery-L5">
+            <h3>L5: ungrouping changes the picture</h3>
+            <p>The badge group carries a transform, a fill and a stroke. Throwing the group away drops them: the children jump and turn black. Here the transform goes in front of each child's own and what was inherited is written onto the children, so nothing moves and nothing changes colour.</p>
+            <p class="gallery-try">Try: select the badge, ungroup.</p>
+          </article>
+          <article class="gallery-card" id="L6" data-testid="gallery-L6">
+            <h3>L6: a group which cannot be dissolved</h3>
+            <p>Opacity, a filter, a clip or a mask of a group apply to the group as one picture. Given to each child separately they show through each other. Such group is not ungrouped; the reason is said.</p>
+            <div class="gcp-css"><button type="button" class="secondary gcp-small" data-testid="sl-opacity">give the badge opacity 0.5</button></div>
+            <p class="gallery-try">Then select the badge and ungroup.</p>
+          </article>
+          <article class="gallery-card" id="L7" data-testid="gallery-L7">
+            <h3>L7: selecting something which is gone</h3>
+            <p>The text is edited, or an undo happens, and a selected object no longer exists. Its outline must go with it, and an entered group which is gone must be left.</p>
+            <div class="gcp-css"><button type="button" class="secondary gcp-small" data-testid="sl-drop">remove the red square from the text</button></div>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

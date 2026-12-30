@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Text tool</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./text.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./text.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>Text in SVG is not text in a document</h2>
+        <pre class="case-code">&lt;text x="4" y="20" font-family="sans-serif" font-size="6"&gt;NEW&lt;/text&gt;</pre>
+        <ul>
+          <li><code>x</code> / <code>y</code> is where the baseline of the first letter starts, not the corner of a box</li>
+          <li>there is no line wrapping: lines are separate <code>&lt;tspan&gt;</code> pieces, each moved down</li>
+          <li>the browser gives no way to type into it: the tool shows a box to type in, and the real text on the canvas follows every keystroke</li>
+          <li>the letters are drawn with whatever font the viewer has: the file names a font, it does not contain it</li>
+        </ul>
+        <table class="tx-table">
+          <tbody>
+            <tr><th>click on empty canvas</th><td>a new text starts there</td></tr>
+            <tr><th>click a text</th><td>its characters are opened for typing</td></tr>
+            <tr><th><kbd>Enter</kbd></th><td>a new line</td></tr>
+            <tr><th><kbd>⌘Enter</kbd> / <kbd>⌃Enter</kbd>, or a click outside</th><td>keeps the text. Left empty, the element is removed</td></tr>
+            <tr><th><kbd>Esc</kbd></th><td>the text is as it was before this typing</td></tr>
+          </tbody>
+        </table>
+        <p>One session of typing is one step of history.</p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>"plain" is simple text. "spread" has every letter placed by hand: it is complex, and is not opened. "tilted" sits in a rotated and scaled group.</p>
+        <div class="gcp-css tx-row">
+          <button type="button" class="secondary gcp-small" data-testid="tx-reset">reset</button>
+          <span class="tx-warning" data-testid="tx-warning"></span>
+        </div>
+        <div class="tx-columns">
+          <div>
+            <div class="tx-canvas" data-testid="tx-canvas" tabindex="0"></div>
+            <table class="tx-table">
+              <tbody>
+                <tr><th>being typed</th><td data-testid="tx-editing">nothing</td></tr>
+                <tr><th>steps of history</th><td data-testid="tx-commits">0</td></tr>
+              </tbody>
+            </table>
+            <pre class="case-code tx-text" data-testid="tx-source"></pre>
+          </div>
+          <form class="gcp-css tx-panel" data-testid="tx-panel"></form>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="X1" data-testid="gallery-X1">
+            <h3>X1: typed characters read as markup</h3>
+            <p><code>&lt;</code>, <code>&amp;</code> and <code>"</code> typed into a text must stay characters. Content is always set as text, never as markup; the file gets them escaped.</p>
+          </article>
+          <article class="gallery-card" id="X2" data-testid="gallery-X2">
+            <h3>X2: spaces vanish</h3>
+            <p>XML collapses two spaces into one and drops the ones at the ends. A text which has such spaces gets <code>xml:space="preserve"</code>.</p>
+          </article>
+          <article class="gallery-card" id="X3" data-testid="gallery-X3">
+            <h3>X3: Enter does nothing</h3>
+            <p>A line break in the characters of a text is just a space. Every line becomes a <code>&lt;tspan&gt;</code> starting at <code>x</code>, moved down by the line height.</p>
+          </article>
+          <article class="gallery-card" id="X4" data-testid="gallery-X4">
+            <h3>X4: complex text flattened</h3>
+            <p>Letters placed one by one, text on a curve, a red word inside of a black line: typed over from a box all of that would be gone. Such text is not opened; the reason is said.</p>
+          </article>
+          <article class="gallery-card" id="X5" data-testid="gallery-X5">
+            <h3>X5: the box away from the text</h3>
+            <p>The box is placed from where the text is really drawn on screen, so it stays next to it under any zoom and inside of rotated groups.</p>
+          </article>
+          <article class="gallery-card" id="X6" data-testid="gallery-X6">
+            <h3>X6: alignment makes the text jump</h3>
+            <p><code>text-anchor="middle"</code> counts from the middle of the text: written alone it moves the text half of its width to the left. <code>x</code> is recalculated from the measured width so that the text stays put.</p>
+          </article>
+          <article class="gallery-card" id="X7" data-testid="gallery-X7">
+            <h3>X7: empty texts left behind</h3>
+            <p>A click with the text tool and nothing typed, or everything deleted: an invisible element in the file. Text left empty is removed.</p>
+          </article>
+          <article class="gallery-card" id="X8" data-testid="gallery-X8">
+            <h3>X8: half typed characters</h3>
+            <p>Input methods compose a character out of several key presses. The text on the canvas follows when a character is finished.</p>
+          </article>
+          <article class="gallery-card" id="X9" data-testid="gallery-X9">
+            <h3>X9: a step per keystroke</h3>
+            <p>Typing a word must be one step to undo, not seven. A whole session of typing is one step.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

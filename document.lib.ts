@@ -70,6 +70,48 @@ export type SvgDocument = {
  * mount: where in the shadow root the live tree is placed. By default directly in the shadow root;
  * the viewport gives its own svg here, so that zoom and pan never touch the user's element.
  */
+/**
+ * Names of attributes of every element of a tree, in document order.
+ */
+function attributeOrder(root: Element): string[][] {
+  return [root, ...root.querySelectorAll("*")].map((element) => [...element.attributes].map((attribute) => attribute.name));
+}
+
+/**
+ * A morph changes values in place and adds a missing attribute at the end, so an attribute which was
+ * removed and comes back (undo) would land in another position than in the text. The picture is the same,
+ * the text is not - and undo has to give back the identical text. Elements whose attributes are in another
+ * order than wanted get them re-added in that order. Nothing is touched where the order already matches.
+ */
+function restoreAttributeOrder(root: Element, wanted: string[][]): void {
+  const elements = [root, ...root.querySelectorAll("*")];
+
+  // the morph did not give the same tree: leave it, the order of attributes is the smaller problem
+  if (elements.length !== wanted.length) {
+    return;
+  }
+
+  for (const [index, element] of elements.entries()) {
+    const names = wanted[index];
+
+    const current = [...element.attributes];
+
+    const same = current.length === names.length && current.every((attribute, position) => attribute.name === names[position]);
+
+    if (!same && current.length === names.length && names.every((name) => element.hasAttribute(name))) {
+      const nodes = names.map((name) => element.getAttributeNode(name) as Attr);
+
+      for (const node of nodes) {
+        element.removeAttributeNode(node);
+      }
+
+      for (const node of nodes) {
+        element.setAttributeNodeNS(node);
+      }
+    }
+  }
+}
+
 export function createDocument(host: HTMLElement, mount?: (shadow: ShadowRoot) => ParentNode): SvgDocument {
   const shadow = createArtworkRoot(host);
 
@@ -108,11 +150,16 @@ export function createDocument(host: HTMLElement, mount?: (shadow: ShadowRoot) =
       // and would not have gone through the sanitiser
       const clean = document.importNode(result.root, true);
 
+      let wanted: string[][] | null = null;
+
       if (live === null) {
         live = clean;
 
         parent.replaceChildren(live);
       } else {
+        // read before morphing: the morph may move nodes out of the clean tree
+        wanted = attributeOrder(clean);
+
         Idiomorph.morph(live, clean, { morphStyle: "outerHTML" });
 
         // the root is morphed in place, but be safe if a future version replaces it
@@ -121,6 +168,10 @@ export function createDocument(host: HTMLElement, mount?: (shadow: ShadowRoot) =
         if (current !== null && current !== live) {
           live = current as SVGSVGElement;
         }
+      }
+
+      if (live !== null && wanted !== null) {
+        restoreAttributeOrder(live, wanted);
       }
 
       notify(origin, result.removed);

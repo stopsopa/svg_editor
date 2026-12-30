@@ -5,8 +5,8 @@
  * marks are drawn by overlay.lib.ts, the path is edited by mountBezier() of bezier.lib.ts and written through
  * pathdata.lib.ts - so the rule log shows which segments of the text an edit touched.
  *
- * Keys are bound here directly (delete, 1 / 2 / 3, arrows) only because the shortcuts registry does not exist
- * yet; when it does (PLAN.md section 6) these bindings move there and this page registers actions instead.
+ * Keys (delete, 1 / 2 / 3, arrows) are not handled here: the page registers its actions in the shortcuts
+ * registry (shortcuts.lib.ts, PLAN.md section 6), the same way the editor does. Which keys: config.json.
  */
 import { mountBezier } from "./bezier.lib.ts";
 import type { NodeType } from "./bezier.lib.ts";
@@ -14,6 +14,7 @@ import { boot, el } from "./common.ts";
 import type { Config } from "./config.ts";
 import { createArtworkRoot, mountOverlay } from "./overlay.lib.ts";
 import { parsePath } from "./pathdata.lib.ts";
+import { createShortcuts, detectPlatform, mountShortcuts } from "./shortcuts.lib.ts";
 import type { Change } from "./pathdata.lib.ts";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -212,27 +213,24 @@ boot("bezier", (config: Config) => {
 
   canvas.addEventListener("pointerdown", () => canvas.focus());
 
-  const keys: Record<string, NodeType> = { "1": "symmetric", "2": "smooth", "3": "corner" };
+  // ---- keys: actions of this page in the registry of shortcuts, node tool always on ---------------------
+  const shortcuts = createShortcuts({ bindings: config.shortcuts, platform: detectPlatform(navigator.platform) });
 
-  const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  for (const name of ["symmetric", "smooth", "corner"] as NodeType[]) {
+    shortcuts.register(`node${name[0].toUpperCase()}${name.slice(1)}`, () => controller.setType(name));
+  }
 
-  canvas.addEventListener("keydown", (event) => {
-    if (event.key in keys) {
-      controller.setType(keys[event.key]);
+  shortcuts.register("deleteNode", () => controller.deleteSelected());
 
-      event.preventDefault();
-    } else if (event.key === "Delete" || event.key === "Backspace") {
-      controller.deleteSelected();
+  const directions: Record<string, [number, number]> = { Left: [-1, 0], Right: [1, 0], Up: [0, -1], Down: [0, 1] };
 
-      event.preventDefault();
-    } else if (event.key in arrows) {
-      const step = event.shiftKey ? config.nudge.big : config.nudge.small;
+  for (const [name, [dx, dy]] of Object.entries(directions)) {
+    shortcuts.register(`nudge${name}`, () => controller.nudge(dx * config.nudge.small, dy * config.nudge.small));
 
-      controller.nudge(arrows[event.key][0] * step, arrows[event.key][1] * step);
+    shortcuts.register(`nudgeBig${name}`, () => controller.nudge(dx * config.nudge.big, dy * config.nudge.big));
+  }
 
-      event.preventDefault();
-    }
-  });
+  mountShortcuts(window, shortcuts, { canvas, tool: () => "node" });
 
   loadSample(samples[0]);
 });

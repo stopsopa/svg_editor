@@ -24,7 +24,7 @@ describe("overlay.lib.test.ts: pure core", () => {
   });
 
   it("layers have fixed order", () => {
-    assert.deepStrictEqual([...layerNames], ["viewport", "selection", "bezier", "guides"]);
+    assert.deepStrictEqual([...layerNames], ["viewport", "selection", "transform", "bezier", "pen", "guides"]);
   });
 
   it("outline of every shape is centred and has the given size", () => {

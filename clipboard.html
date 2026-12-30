@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clipboard</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./clipboard.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./clipboard.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>What travels is SVG text</h2>
+        <p>
+          Copy puts a small, complete SVG document on the clipboard of the system: the selected elements and whatever
+          they point to. It can be pasted into another program, into a text file, or back here. Copy, cut and paste
+          are the browser's own clipboard events: no permission question, the Edit menu works, and text fields keep
+          their own copy and paste.
+        </p>
+        <table class="cb-table">
+          <tbody>
+            <tr><th><kbd>⌘C</kbd> / <kbd>⌃C</kbd></th><td>copies the selection</td></tr>
+            <tr><th><kbd>⌘X</kbd> / <kbd>⌃X</kbd></th><td>copies and removes it: one step</td></tr>
+            <tr><th><kbd>⌘V</kbd> / <kbd>⌃V</kbd></th><td>adds what was copied, a little aside, selected: one step. A whole SVG document from elsewhere replaces the drawing instead (the import module)</td></tr>
+            <tr><th>duplicate</th><td>the same without the clipboard: the copy stands right above its original</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>Click an object on the canvas, then copy and paste with the keyboard. The square is filled with a gradient which lives in <code>&lt;defs&gt;</code>.</p>
+        <div class="gcp-css cb-row">
+          <button type="button" class="secondary gcp-small" data-testid="cb-duplicate">duplicate</button>
+          <button type="button" class="secondary gcp-small" data-testid="cb-paste-loose">paste a loose &lt;circle id="dot"&gt;</button>
+          <button type="button" class="secondary gcp-small" data-testid="cb-paste-hostile">paste a fragment with a script</button>
+          <button type="button" class="secondary gcp-small" data-testid="cb-empty">empty the drawing</button>
+          <button type="button" class="secondary gcp-small" data-testid="cb-reset">reset</button>
+        </div>
+        <div class="cb-columns">
+          <div>
+            <div class="cb-canvas" data-testid="cb-canvas" tabindex="0"></div>
+            <form class="gcp-css" data-testid="cb-form">
+              <div class="input-wrapper">
+                <input type="text" id="cb-field" placeholder=" " data-testid="cb-field" autocomplete="off" />
+                <label for="cb-field">A field: paste here stays text</label>
+              </div>
+            </form>
+          </div>
+          <div>
+            <table class="cb-table">
+              <tbody>
+                <tr><th>selected</th><td data-testid="cb-selected">nothing</td></tr>
+                <tr><th>a copy would be</th><td><code data-testid="cb-copy"></code></td></tr>
+                <tr><th>steps of history</th><td data-testid="cb-commits">0</td></tr>
+              </tbody>
+            </table>
+            <pre class="case-code cb-text" data-testid="cb-text"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="C1" data-testid="gallery-C1">
+            <h3>C1: the copy arrives without its paint</h3>
+            <p>The square says <code>fill="url(#sky)"</code>. Copied alone and pasted into another drawing it points to nothing and turns invisible. The copy carries what its elements point to, and what that points to in turn.</p>
+          </article>
+          <article class="gallery-card" id="C2" data-testid="gallery-C2">
+            <h3>C2: two elements with one id</h3>
+            <p>Pasted back into the same drawing, the copy would bring the ids of the original. An id used twice makes every reference to it a guess. Clashing ids get a new name, and what points to them inside of the pasted piece follows.</p>
+          </article>
+          <article class="gallery-card" id="C3" data-testid="gallery-C3">
+            <h3>C3: the copy hides its original</h3>
+            <p>Pasted on exactly the same spot, nothing seems to have happened, and the user pastes again and again. The copy stands a little aside (<code>nudge.big</code>), moved through its transform, and is selected.</p>
+          </article>
+          <article class="gallery-card" id="C4" data-testid="gallery-C4">
+            <h3>C4: the clipboard is input from outside</h3>
+            <p>Anything can be on the clipboard. What is pasted goes through the sanitiser like a file does.</p>
+          </article>
+          <article class="gallery-card" id="C5" data-testid="gallery-C5">
+            <h3>C5: paste taken away from a field</h3>
+            <p>While typing a number or an id, paste belongs to that field. The drawing listens only when no field has the focus.</p>
+          </article>
+          <article class="gallery-card" id="C6" data-testid="gallery-C6">
+            <h3>C6: a piece or a whole document?</h3>
+            <p>What was copied here is added to the drawing. A whole SVG from elsewhere is a new drawing: it replaces the current one (one step, undo brings it back). The copy is marked, so the two are never confused.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

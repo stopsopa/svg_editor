@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Offset</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./offset.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./offset.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>The outline next to an outline</h2>
+        <p>
+          An offset is the line which runs parallel to a shape at a fixed distance: outside of it (the shape
+          grown) or inside of it (shrunk). The obvious way, moving every edge sideways and joining the ends,
+          breaks on any shape which is not convex: the moved edges cross each other and leave loops.
+        </p>
+        <p>
+          Here it is built from what the boolean operations can already do: a band of the wanted width is laid
+          along the whole outline, and the shape is united with it (to grow) or has it cut away (to shrink). No
+          loops can appear; parts which get too narrow vanish; parts which meet merge. The same band alone is
+          the outline of a stroke.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>The dark outline is the shape. The blue line is the offset.</p>
+        <div class="gcp-css of-row" data-testid="of-samples"></div>
+        <div class="gcp-css of-row">
+          <label class="of-label">distance <input type="text" class="of-field" data-testid="of-distance" value="5" aria-label="distance" /></label>
+          <div class="button-group">
+            <button type="button" class="secondary gcp-small" data-testid="of-grow">grow</button>
+            <button type="button" class="secondary gcp-small" data-testid="of-shrink">shrink</button>
+            <button type="button" class="secondary gcp-small" data-testid="of-stroke">outline of a stroke that wide</button>
+          </div>
+        </div>
+        <div class="of-columns">
+          <div class="of-canvas" data-testid="of-canvas"></div>
+          <div>
+            <table class="of-table">
+              <tbody>
+                <tr><th>result</th><td data-testid="of-message">-</td></tr>
+              </tbody>
+            </table>
+            <pre class="case-code of-text" data-testid="of-source"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="O1" data-testid="gallery-O1">
+            <h3>O1: loops at inner corners and narrow parts</h3>
+            <p>Edges moved inwards past each other cross. The classic result is a small inside-out loop at every such place, which has to be found and removed afterwards. Built from a band and a union there is nothing to remove.</p>
+          </article>
+          <article class="gallery-card" id="O2" data-testid="gallery-O2">
+            <h3>O2: shrunk to less than nothing</h3>
+            <p>Shrinking a shape by more than half of its width should leave nothing. Edge moving gives the shape back, inside out. Here nothing is left, and that is said.</p>
+          </article>
+          <article class="gallery-card" id="O3" data-testid="gallery-O3">
+            <h3>O3: holes go the other way</h3>
+            <p>When a ring grows, its hole gets smaller, and closes when the ring has grown enough. When it shrinks the hole gets bigger.</p>
+          </article>
+          <article class="gallery-card" id="O4" data-testid="gallery-O4">
+            <h3>O4: corners</h3>
+            <p>Parallel edges do not meet at a corner by themselves. Extended until they meet (a mitre) a sharp corner shoots far out; cut straight (a bevel) the corner is nearer than the distance. The corner is round: every point of it is at the distance.</p>
+          </article>
+          <article class="gallery-card" id="O5" data-testid="gallery-O5">
+            <h3>O5: round parts with corners</h3>
+            <p>The round parts are made of straight pieces, as many as it takes to stay within the tolerance of a true arc.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

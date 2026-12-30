@@ -1,0 +1,48 @@
+/*
+ * Styles of style.html: the drawing next to the panel.
+ * The looks of the panel and of the picker (.style-*, .color-*) are in common.css.
+ */
+@import url("./coords.css");
+
+.st-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.st-muted {
+  color: var(--color-muted);
+}
+
+.st-warning {
+  color: var(--color-error);
+}
+
+.st-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+
+.st-canvas {
+  width: 420px;
+  height: 180px;
+  margin-bottom: 12px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+}
+
+.st-panel {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 12px;
+}
+
+.st-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}

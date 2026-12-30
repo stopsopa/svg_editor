@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Layers</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./tree.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./tree.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>Not everything can be reached on the canvas</h2>
+        <p>
+          A shape hidden under another one, an empty group, a line without a stroke, a gradient in
+          <code>&lt;defs&gt;</code>: none of them can be clicked. And a click never says whether the child or its group
+          is meant. The Layers panel shows the document as it is built, so anything can be found and selected, and
+          the drawing order can be seen and changed directly.
+        </p>
+        <p>
+          The rows are the live elements. The panel is redrawn from the document on every change, so it cannot
+          disagree with it. Two things in it are <strong>not saved in the SVG</strong>: hide and lock, helpers for working.
+          Everything else you do here (reorder, rename) changes the file, as one step.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>
+          The red square is completely covered by the blue one. "empty" is a group with nothing in it, the last
+          row is a line without a stroke. Click rows, click the canvas, drag a row, double click a name.
+        </p>
+        <div class="tr-columns">
+          <div>
+            <div class="tr-canvas" data-testid="tr-canvas" tabindex="0"></div>
+            <table class="tr-table">
+              <tbody>
+                <tr><th>selected</th><td data-testid="tr-selected">nothing</td></tr>
+                <tr><th>last refusal</th><td data-testid="tr-message">-</td></tr>
+                <tr><th>changes of the file</th><td data-testid="tr-commits">0</td></tr>
+              </tbody>
+            </table>
+            <div class="gcp-css"><button type="button" class="secondary gcp-small" data-testid="tr-add">add an element through the text</button></div>
+          </div>
+          <div class="tr-panel" data-testid="tr-panel"></div>
+        </div>
+        <pre class="case-code tr-text" data-testid="tr-text"></pre>
+      </section>
+
+      <section>
+        <h2>What goes wrong without it</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="T1" data-testid="gallery-T1">
+            <h3>T1: a shape covered by another</h3>
+            <p>The red square lies completely under the blue one: every click on it lands on the blue one.</p>
+            <p class="gallery-try">Try: click the row "covered". Its outline appears on the canvas, under the blue square.</p>
+          </article>
+          <article class="gallery-card" id="T2" data-testid="gallery-T2">
+            <h3>T2: the child or its group?</h3>
+            <p>On the canvas a click on a circle selects the group "pair". In the panel the group and each circle are separate rows.</p>
+            <p class="gallery-try">Try: click the row "left", then the row "pair".</p>
+          </article>
+          <article class="gallery-card" id="T3" data-testid="gallery-T3">
+            <h3>T3: nothing to click on</h3>
+            <p>An empty group, a path without paint, a gradient: they exist in the file, they have no pixel on the canvas.</p>
+            <p class="gallery-try">Try: click "empty", the path row, and "sky" under Definitions.</p>
+          </article>
+          <article class="gallery-card" id="T4" data-testid="gallery-T4">
+            <h3>T4: drawing order changed blindly</h3>
+            <p>The two circles overlap. Which one is on top is the order of the rows: the top row is drawn on top. Drag a row to where it should be.</p>
+            <p class="gallery-try">Try: drag "left" above "right".</p>
+          </article>
+          <article class="gallery-card" id="T5" data-testid="gallery-T5">
+            <h3>T5: renaming an id breaks what points to it</h3>
+            <p>The blue square is filled with <code>url(#sky)</code>. Renaming the gradient in the text leaves the square pointing to nothing: it turns invisible. Renamed here, every reference follows in the same step.</p>
+            <p class="gallery-try">Try: open Definitions, double click "sky", type another name, press Enter.</p>
+          </article>
+          <article class="gallery-card" id="T6" data-testid="gallery-T6">
+            <h3>T6: helpers for working written into the file</h3>
+            <p>Hiding a shape to reach what is under it must not put <code>display="none"</code> into the SVG, where it would be saved and shipped. Hide and lock here never touch the element.</p>
+            <p class="gallery-try">Try: hide "cover". The text below does not change, the red square becomes clickable.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

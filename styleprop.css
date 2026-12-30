@@ -1,0 +1,89 @@
+/* Styles of styleprop.html: the drawing next to the table of what each shape says about its fill. */
+@import url("./coords.css");
+
+.sp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.sp-warning {
+  color: var(--color-error);
+}
+
+.sp-columns {
+  display: grid;
+  grid-template-columns: 440px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.sp-canvas {
+  width: 440px;
+  height: 200px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+}
+
+.sp-table {
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th,
+  td {
+    text-align: left;
+    padding: 3px 12px 3px 0;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: normal;
+    color: var(--color-muted);
+  }
+
+  /* the panel disagrees with what is painted */
+  tr[data-agrees="false"] td[data-cell="panel"] {
+    color: var(--color-error);
+    font-weight: 600;
+  }
+
+  button {
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+  }
+}
+
+.sp-palette {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    font-size: 12px;
+  }
+
+  .sp-swatch {
+    width: 12px;
+    height: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+  }
+}
+
+.sp-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}

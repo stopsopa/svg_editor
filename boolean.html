@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Boolean operations</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./boolean.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./boolean.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>Shapes cut by shapes</h2>
+        <table class="bo-table">
+          <tbody>
+            <tr><th>union</th><td>everything any of the shapes covers, as one outline</td></tr>
+            <tr><th>intersection</th><td>only what all of them cover</td></tr>
+            <tr><th>difference</th><td>the bottom shape without what the others cover</td></tr>
+            <tr><th>exclusion</th><td>what an odd number of them cover: the overlap becomes a hole</td></tr>
+          </tbody>
+        </table>
+        <p>
+          The cutting itself is done by a library (<code>polygon-clipping</code>): doing it reliably for shapes which touch,
+          share edges or leave slivers is a field of its own. This module turns each shape into the region it
+          really fills (its fill rule, its transform, curves followed within a tolerance) and writes the result
+          back as a path. It is a one-way action: the originals are replaced, curves become straight pieces.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>The outlines are the two shapes as they were. The filled shape is the result.</p>
+        <div class="gcp-css bo-row" data-testid="bo-samples"></div>
+        <div class="gcp-css bo-row">
+          <div class="button-group">
+            <button type="button" class="secondary gcp-small" data-testid="bo-op-union">union</button>
+            <button type="button" class="secondary gcp-small" data-testid="bo-op-intersection">intersection</button>
+            <button type="button" class="secondary gcp-small" data-testid="bo-op-difference">difference</button>
+            <button type="button" class="secondary gcp-small" data-testid="bo-op-exclusion">exclusion</button>
+          </div>
+        </div>
+        <div class="bo-columns">
+          <div class="bo-canvas" data-testid="bo-canvas"></div>
+          <div>
+            <table class="bo-table">
+              <tbody>
+                <tr><th>operation</th><td data-testid="bo-message">-</td></tr>
+              </tbody>
+            </table>
+            <pre class="case-code bo-text" data-testid="bo-source"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="B1" data-testid="gallery-B1">
+            <h3>B1: the hole is filled</h3>
+            <p>A ring is one path with two subpaths; which one is a hole is decided by the fill rule and the direction they are drawn in. Taking every subpath as a filled outline fills the hole before anything is combined.</p>
+          </article>
+          <article class="gallery-card" id="B2" data-testid="gallery-B2">
+            <h3>B2: transforms ignored</h3>
+            <p>A shape with a transform is somewhere else than its numbers say. The shapes are combined where they are seen: each one's transform is applied to its points first, and the result has none.</p>
+          </article>
+          <article class="gallery-card" id="B3" data-testid="gallery-B3">
+            <h3>B3: which is cut out of which</h3>
+            <p>For a difference the order matters. It is always the bottom shape which stays, without what lies on top of it.</p>
+          </article>
+          <article class="gallery-card" id="B4" data-testid="gallery-B4">
+            <h3>B4: shapes which only touch</h3>
+            <p>Two squares sharing an edge are one rectangle as a union and nothing as an intersection. Handwritten clipping code usually leaves a line of no width here, or fails.</p>
+          </article>
+          <article class="gallery-card" id="B5" data-testid="gallery-B5">
+            <h3>B5: round shapes get corners</h3>
+            <p>Curves are followed by straight pieces which stay within <code>pathops.flattenTolerance</code> of them, of the size things have on screen.</p>
+          </article>
+          <article class="gallery-card" id="B6" data-testid="gallery-B6">
+            <h3>B6: nothing is left</h3>
+            <p>A small shape minus a big one covering it is nothing. An element with empty path data would stay in the file, invisible. The operation is refused instead.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

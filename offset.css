@@ -1,0 +1,76 @@
+/* Styles of offset.html: the drawing next to the readouts. */
+@import url("./coords.css");
+
+.of-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.of-muted {
+  color: var(--color-muted);
+}
+
+.of-columns {
+  display: grid;
+  grid-template-columns: 600px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.of-canvas {
+  position: relative;
+  width: 600px;
+  height: 360px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+  touch-action: none;
+  
+  outline: none;
+}
+
+.of-table {
+  border-collapse: collapse;
+  margin-bottom: 12px;
+
+  th,
+  td {
+    text-align: left;
+    padding: 4px 16px 4px 0;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: normal;
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+
+  code {
+    overflow-wrap: anywhere;
+  }
+}
+
+.of-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.of-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-muted);
+}
+
+.of-field {
+  width: 60px;
+  padding: 2px 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font: inherit;
+}

@@ -1,0 +1,50 @@
+/* Styles of selection.html: the drawing with its overlay next to the readouts of the selection. */
+@import url("./coords.css");
+
+.sl-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.sl-columns {
+  display: grid;
+  grid-template-columns: 600px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.sl-canvas {
+  position: relative;
+  width: 600px;
+  height: 360px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+  touch-action: none;
+  outline: none;
+}
+
+.sl-table {
+  border-collapse: collapse;
+  margin-bottom: 12px;
+
+  th,
+  td {
+    text-align: left;
+    padding: 4px 16px 4px 0;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: normal;
+    color: var(--color-muted);
+  }
+}
+
+.sl-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}

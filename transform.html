@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Transform</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./transform.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./transform.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>From the outside</h2>
+        <p>
+          Moving, scaling, rotating and flipping never touch the numbers of an object: only its
+          <code>transform</code> attribute changes. That is why they work for any element, also for ones the editor
+          cannot edit. What the user does is seen on screen, in pixels. It is turned into the coordinates of the
+          parent of each object, so the object goes where the mouse goes, whatever groups it is inside of.
+        </p>
+        <table class="tf-table">
+          <tbody>
+            <tr><th>drag an object</th><td>moves the selection; <kbd>⇧</kbd> keeps to one axis of the screen. An object which is not selected is selected by the drag</td></tr>
+            <tr><th>drag a square handle</th><td>scales: the opposite side stays; <kbd>⇧</kbd> keeps proportions, <kbd>⌥</kbd> scales around the centre</td></tr>
+            <tr><th>drag the round handle</th><td>rotates around the centre of the box; <kbd>⇧</kbd> in steps of 15 degrees</td></tr>
+            <tr><th>arrows</th><td>nudge by <code>nudge.small</code>, with <kbd>⇧</kbd> by <code>nudge.big</code></td></tr>
+            <tr><th><kbd>Esc</kbd> while dragging</th><td>everything goes back</td></tr>
+          </tbody>
+        </table>
+        <p>A whole gesture is one step of history.</p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>The yellow square is inside of a group which is rotated and scaled. The green one already has a transform of its own.</p>
+        <div class="gcp-css tf-row">
+          <button type="button" class="secondary gcp-small" data-testid="tf-flip-h">flip horizontally</button>
+          <button type="button" class="secondary gcp-small" data-testid="tf-flip-v">flip vertically</button>
+          <button type="button" class="secondary gcp-small" data-testid="tf-apply">apply transform into coordinates</button>
+          <button type="button" class="secondary gcp-small" data-testid="tf-all">select all</button>
+          <button type="button" class="secondary gcp-small" data-testid="tf-reset">reset</button>
+        </div>
+        <div class="tf-columns">
+          <div class="tf-canvas" data-testid="tf-canvas" tabindex="0"></div>
+          <div>
+            <table class="tf-table">
+              <tbody>
+                <tr><th>selected</th><td data-testid="tf-selected">nothing</td></tr>
+                <tr><th>transform of the selected</th><td><code data-testid="tf-transform"></code></td></tr>
+                <tr><th>last refusal</th><td data-testid="tf-message">-</td></tr>
+                <tr><th>steps of history</th><td data-testid="tf-commits">0</td></tr>
+              </tbody>
+            </table>
+            <pre class="case-code tf-text" data-testid="tf-text"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="X1" data-testid="gallery-X1">
+            <h3>X1: the object does not follow the mouse</h3>
+            <p>Inside of a group turned by 30 degrees and scaled by 1.5, "10 pixels to the right" is neither 10 units nor to the right. Written as it is, the object slides off in another direction. The move is converted into the coordinates of the parent first.</p>
+          </article>
+          <article class="gallery-card" id="X2" data-testid="gallery-X2">
+            <h3>X2: an object with a transform jumps</h3>
+            <p>Added behind the existing transform, a move happens inside of the object's own rotated and scaled space. The change is written in front of what is there: it happens after it, in the space of the parent.</p>
+          </article>
+          <article class="gallery-card" id="X3" data-testid="gallery-X3">
+            <h3>X3: the attribute grows with every nudge</h3>
+            <p>Ten presses of an arrow must not leave ten <code>translate()</code> in a row. A move in front of a move is added to it; a move back to the start removes the attribute.</p>
+          </article>
+          <article class="gallery-card" id="X4" data-testid="gallery-X4">
+            <h3>X4: several objects lose their arrangement</h3>
+            <p>Scaled each around its own centre, selected objects grow into each other. They are scaled as one box, around one fixed point: distances between them scale too.</p>
+          </article>
+          <article class="gallery-card" id="X5" data-testid="gallery-X5">
+            <h3>X5: a handle dragged through the other side</h3>
+            <p>The factor passes through zero: a division by zero, or an object squashed to nothing which no drag brings back. Through the fixed side the object is mirrored, and it never gets smaller than a hundredth.</p>
+          </article>
+          <article class="gallery-card" id="X6" data-testid="gallery-X6">
+            <h3>X6: "apply" changes the picture</h3>
+            <p>Writing the transform into the points of a path has to give the same picture without the attribute. The stroke is made as much wider as the transform made it. A path with arcs, an uneven stretch of a stroked object, a shape which is not a path: refused with the reason. It is a one-way action.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

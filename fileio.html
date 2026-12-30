@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Import / export</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./popover.css" />
+    <link rel="stylesheet" href="./toast.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./fileio.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./fileio.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>Every way in is the same road</h2>
+        <p>
+          A file from the disk, a file dropped on the page, a pasted text and a link are the same thing: text from
+          outside which claims to be an SVG. They all go through one place, so none of them can skip a step:
+        </p>
+        <ol>
+          <li>refused before reading when it is not an SVG file or it is bigger than <code>fileio.maxFileBytes</code></li>
+          <li>cleaned by the sanitiser, what was removed is reported</li>
+          <li>not an SVG document after all: a message, the current drawing is not touched</li>
+          <li>accepted: it replaces the drawing as <strong>one step of history</strong>, undo brings the previous drawing back</li>
+        </ol>
+        <p>What goes out (download, copy) is always the text of the drawing itself: no editor graphics, no zoom.</p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>
+          Drop an <code>.svg</code> file anywhere on this page, or use the buttons. Click the drawing and paste a whole SVG
+          (<kbd>⌘V</kbd> / <kbd>⌃V</kbd>). "Copy link" gives a link which opens the editor with this drawing.
+        </p>
+        <div class="gcp-css fi-row">
+          <button type="button" class="secondary gcp-small" data-testid="fi-new">new</button>
+          <button type="button" class="secondary gcp-small" data-testid="fi-open">open file</button>
+          <button type="button" class="secondary gcp-small" data-testid="fi-download">download</button>
+          <button type="button" class="secondary gcp-small" data-testid="fi-copy-svg">copy SVG</button>
+          <button type="button" class="secondary gcp-small" data-testid="fi-copy-link">copy link</button>
+          <button type="button" class="secondary gcp-small" data-testid="fi-undo" disabled>undo</button>
+        </div>
+        <div class="fi-columns">
+          <div>
+            <div class="fi-canvas" data-testid="fi-canvas" tabindex="0"></div>
+            <p class="fi-muted">
+              steps of history: <span data-testid="fi-history">0</span> · removed by the sanitiser: <span data-testid="fi-sanitised">nothing</span>
+            </p>
+          </div>
+          <div>
+            <pre class="case-code fi-text" data-testid="fi-text"></pre>
+            <p>last message: <strong data-testid="fi-last" data-count="0">none</strong></p>
+            <ul class="fi-messages" data-testid="fi-messages"></ul>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <p>Each button gives a real file object to the same code the picker and the drop use. Below it: what was said, and whether the drawing changed.</p>
+        <div class="gallery">
+          <article class="gallery-card" id="F1" data-testid="gallery-F1">
+            <h3>F1: a huge file</h3>
+            <p>A file of many megabytes would freeze the page while it is parsed and can never fit into a link. It is refused by its size, before a single byte is read.</p>
+            <div class="gcp-css"><button type="button" class="secondary gcp-small" data-testid="fi-F1-run">open a file over the limit</button></div>
+            <p class="fi-result" data-testid="fi-F1-result"></p>
+          </article>
+          <article class="gallery-card" id="F2" data-testid="gallery-F2">
+            <h3>F2: not an SVG file</h3>
+            <p>A photo dropped by mistake. Refused by name and type, with the name of the file in the message.</p>
+            <div class="gcp-css"><button type="button" class="secondary gcp-small" data-testid="fi-F2-run">open photo.png</button></div>
+            <p class="fi-result" data-testid="fi-F2-result"></p>
+          </article>
+          <article class="gallery-card" id="F3" data-testid="gallery-F3">
+            <h3>F3: named .svg, but it is not one</h3>
+            <p>The name says SVG, the content is something else or broken. The parser decides. The drawing which was there stays.</p>
+            <div class="gcp-css"><button type="button" class="secondary gcp-small" data-testid="fi-F3-run">open notes.svg (plain text)</button></div>
+            <p class="fi-result" data-testid="fi-F3-result"></p>
+          </article>
+          <article class="gallery-card" id="F4" data-testid="gallery-F4">
+            <h3>F4: a hostile file</h3>
+            <p>An SVG can carry scripts. A file is untrusted like any other input: it is cleaned before it is drawn, and what was removed is reported.</p>
+            <div class="gcp-css"><button type="button" class="secondary gcp-small" data-testid="fi-F4-run">open a file with a script</button></div>
+            <p class="fi-result" data-testid="fi-F4-result"></p>
+          </article>
+          <article class="gallery-card" id="F5" data-testid="gallery-F5">
+            <h3>F5: several files at once</h3>
+            <p>The editor holds one drawing. The first file is opened, the others are named in a message instead of being silently ignored.</p>
+            <div class="gcp-css"><button type="button" class="secondary gcp-small" data-testid="fi-F5-run">drop two files</button></div>
+            <p class="fi-result" data-testid="fi-F5-result"></p>
+          </article>
+          <article class="gallery-card" id="F6" data-testid="gallery-F6">
+            <h3>F6: the drawing lost by opening another</h3>
+            <p>Opening a file replaces everything. Without a way back one wrong drop destroys the work. Every way in is one step of history.</p>
+            <p class="gallery-try">Try: open anything above, then press "undo" in "Try it".</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

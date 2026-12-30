@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stroke and fill</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./style.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>How a shape is painted, in one place</h2>
+        <p>
+          Fill and stroke with everything belonging to them: fill rule, stroke width (presets from
+          <code>config.json</code>, any other value, steps), caps, joins, dashes, opacity. Every value is read and
+          written through the paint property resolver, so the panel shows what is really painted, says where each
+          value comes from, and a change touches the selected shapes only.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>The square has no stroke settings of its own: they come from its group. The picture on the right is an image, which has no paint to edit.</p>
+        <div class="gcp-css st-row">
+          <span class="st-muted">selected:</span>
+          <div class="button-group">
+            <button type="button" class="gcp-small" data-testid="st-select-circle">the circle</button>
+            <button type="button" class="secondary gcp-small" data-testid="st-select-square">the square</button>
+            <button type="button" class="secondary gcp-small" data-testid="st-select-both">both</button>
+            <button type="button" class="secondary gcp-small" data-testid="st-select-image">the image</button>
+            <button type="button" class="secondary gcp-small" data-testid="st-select-mixed">circle + image</button>
+            <button type="button" class="secondary gcp-small" data-testid="st-select-none">nothing</button>
+          </div>
+          <span class="st-warning" data-testid="st-warning"></span>
+        </div>
+        <div class="st-columns">
+          <div>
+            <div class="st-canvas" data-testid="st-canvas"></div>
+            <pre class="case-code st-text" data-testid="st-source"></pre>
+          </div>
+          <form class="gcp-css st-panel" data-testid="st-panel"></form>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="Y1" data-testid="gallery-Y1">
+            <h3>Y1: several shapes shown as one</h3>
+            <p>With two shapes of different stroke widths selected, showing the width of the first is a lie about the second. A property the selected shapes do not share is marked "mixed" and shows no value; setting it gives all of them the new one.</p>
+          </article>
+          <article class="gallery-card" id="Y2" data-testid="gallery-Y2">
+            <h3>Y2: a solid line written as empty dashes</h3>
+            <p><code>stroke-dasharray=""</code> is not a value. A solid line is the absence of the declaration. Only when a parent gives dashes does the shape have to say <code>none</code>.</p>
+          </article>
+          <article class="gallery-card" id="Y3" data-testid="gallery-Y3">
+            <h3>Y3: values out of range</h3>
+            <p>An opacity of 5, a width of -1: the browser ignores them or clamps them, and the file keeps nonsense. They are refused at the control.</p>
+          </article>
+          <article class="gallery-card" id="Y4" data-testid="gallery-Y4">
+            <h3>Y4: stepping the width</h3>
+            <p>0.1 + 0.2 is 0.30000000000000004 in floating point. Steps stay on whole multiples of <code>stroke.widthStep</code>, are written clean, and stop at zero.</p>
+          </article>
+          <article class="gallery-card" id="Y5" data-testid="gallery-Y5">
+            <h3>Y5: paint written onto a sealed element</h3>
+            <p>A <code>fill</code> attribute on an <code>&lt;image&gt;</code> does nothing and does not belong there. Elements the editor has no tool for get no paint controls.</p>
+          </article>
+          <article class="gallery-card" id="Y6" data-testid="gallery-Y6">
+            <h3>Y6: whose value is it?</h3>
+            <p>The square is drawn with a stroke of 3, but it is the group which says so. Next to every value stands its source; "reset" is offered only for what the shape declares itself, and goes back to the value of the group.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

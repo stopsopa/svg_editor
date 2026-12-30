@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paint properties</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./styleprop.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./styleprop.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>One colour, five places it can come from</h2>
+        <p>Every square below is red. Each gets its red from another place:</p>
+        <pre class="case-code">&lt;rect fill="red"/&gt;                         1. an attribute
+&lt;rect style="fill: red"/&gt;                  2. its inline style
+&lt;style&gt;.warn { fill: red }&lt;/style&gt;
+&lt;rect class="warn"/&gt;                       3. a rule of a style block
+&lt;g fill="red"&gt; &lt;rect/&gt; &lt;/g&gt;                4. inherited from a parent
+&lt;rect/&gt;                                    5. nowhere: the default (black)</pre>
+        <p>When several are present the browser picks by a fixed order, strongest first:</p>
+        <p><strong>inline style → style rule → attribute → inherited → default</strong></p>
+        <p>
+          An editor which reads and writes only the attribute shows wrong values and makes changes which do nothing
+          or hit other shapes. This module answers two questions (what is in effect, where does it come from) and
+          writes by one policy: <strong>change this shape only, in the weakest place which still wins</strong>.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>
+          "panel says" is what a Properties panel would show. "really painted" is asked from the browser, independent
+          of the module. Switch to the naive way (attribute only) and see where the two disagree, and which
+          "make green" buttons do nothing or too much.
+        </p>
+        <div class="gcp-css sp-row">
+          <div class="button-group">
+            <button type="button" class="gcp-small" data-testid="sp-mode-fixed">through the resolver</button>
+            <button type="button" class="secondary gcp-small" data-testid="sp-mode-naive">naive: attribute only</button>
+          </div>
+          <button type="button" class="secondary gcp-small" data-testid="sp-reset">reset</button>
+          <span class="sp-warning" data-testid="sp-warning"></span>
+        </div>
+        <div class="sp-columns">
+          <div class="sp-canvas" data-testid="sp-canvas"></div>
+          <table class="sp-table" data-testid="sp-shapes">
+            <thead>
+              <tr><th>shape</th><th>panel says</th><th>as written</th><th>comes from</th><th>really painted</th><th></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <h3>Colours used in this drawing</h3>
+        <p>Gathered from attributes, inline styles, rules and gradient stops. One entry per colour, however it is written; the notation first seen is the one written back.</p>
+        <ul class="sp-palette" data-testid="sp-palette"></ul>
+        <pre class="case-code sp-text" data-testid="sp-text"></pre>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="S1" data-testid="gallery-S1">
+            <h3>S1: the panel shows the wrong value</h3>
+            <p>"child" has no fill attribute: read naively it is black. It is red, through its group. The value in effect is asked from the browser, which applies the whole chain.</p>
+          </article>
+          <article class="gallery-card" id="S2" data-testid="gallery-S2">
+            <h3>S2: a change has no effect</h3>
+            <p>"inline" and "rule" are painted by something stronger than an attribute. Writing <code>fill="green"</code> leaves them red and the file with two contradicting values. The new value goes into the inline style there.</p>
+          </article>
+          <article class="gallery-card" id="S3" data-testid="gallery-S3">
+            <h3>S3: a change hits other shapes</h3>
+            <p>Changing the colour where it comes from (the rule, the group) recolours every other shape using it. Only this shape gets a declaration of its own; the rule and the group stay as they are.</p>
+          </article>
+          <article class="gallery-card" id="S4" data-testid="gallery-S4">
+            <h3>S4: currentColor shown as a colour</h3>
+            <p><code>currentColor</code> means "the text colour of wherever this icon is used". The browser reports the colour it has here; saving that destroys the keyword. It is recognised from the text as written, and kept.</p>
+          </article>
+          <article class="gallery-card" id="S5" data-testid="gallery-S5">
+            <h3>S5: the palette misses colours</h3>
+            <p>Built from attributes alone it has no entry for colours given in styles, rules and gradient stops.</p>
+          </article>
+          <article class="gallery-card" id="S6" data-testid="gallery-S6">
+            <h3>S6: the notation is rewritten</h3>
+            <p>The browser reports <code>rgb(255, 0, 0)</code> for <code>red</code>, <code>#f00</code> and <code>#FF0000</code> alike. Compared as written they are three colours; written back as reported the file is no longer the user's. They are one entry, which remembers the first notation.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

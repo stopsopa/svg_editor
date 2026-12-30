@@ -17,9 +17,21 @@ importers:
       idiomorph:
         specifier: ^0.9.0
         version: 0.9.0
+      interestfor:
+        specifier: ^1.0.14
+        version: 1.0.14
       lz-string:
         specifier: ^1.5.0
         version: 1.5.0
+      polygon-clipping:
+        specifier: ^0.15.7
+        version: 0.15.7
+      robust-predicates:
+        specifier: ^3.0.3
+        version: 3.0.3
+      splaytree:
+        specifier: ^4.0.1
+        version: 4.0.1
     devDependencies:
       '@playwright/test':
         specifier: ^1.66.1
@@ -182,6 +194,9 @@ packages:
   idiomorph@0.9.0:
     resolution: {integrity: sha512-45VkFGZFk82OGc1LDeQTiyZO/J1P2dfmlwZQsBLT4MbdjPHfVLlY9/xVa3rMphQ+Bw4DH6xBh/B8L5k8xF3pcw==}
 
+  interestfor@1.0.14:
+    resolution: {integrity: sha512-EVSz6IH9dmbicI+wt51ve5Sylq3aKAFF2ex8c1uM+2J6jf4L4PqWNNcCDu2IogZy1makQWZx/f6kY455JpmxTQ==}
+
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
     hasBin: true
@@ -196,10 +211,24 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
+  polygon-clipping@0.15.7:
+    resolution: {integrity: sha512-nhfdr83ECBg6xtqOAJab1tbksbBAOMUltN60bU+llHVOL0e5Onm1WpAXXWXVB39L8AJFssoIhEVuy/S90MmotA==}
+
   prettier@3.10.3:
     resolution: {integrity: sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA==}
     engines: {node: '>=14'}
     hasBin: true
+
+  robust-predicates@3.0.3:
+    resolution: {integrity: sha512-NS3levdsRIUOmiJ8FZWCP7LG3QpJyrs/TE0Zpf1yvZu8cAJJ6QMW92H1c7kWpdIHo8RvmLxN/o2JXTKHp74lUA==}
+
+  splaytree@3.2.4:
+    resolution: {integrity: sha512-8Fy9uIWy1HeLj+z3P9miHqxFjKGP5UFWgoaS9SsXv3Eto6MQWU7iReJX4asWCITAUMe0RQMh9irmksob+nTskw==}
+    engines: {node: '>=18.20 || >=20'}
+
+  splaytree@4.0.1:
+    resolution: {integrity: sha512-JAizeYJKjwTqiMQSeizu75OMGvS/YPl3zyoNbG6LJEkCVJVWd64KoVg3IZmwTa75P7wQiv9RN/Bq30wSIq2rwA==}
+    engines: {node: '>=18.20 || >=20'}
 
   typescript@7.1.2:
     resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
@@ -293,6 +322,8 @@ snapshots:
 
   idiomorph@0.9.0: {}
 
+  interestfor@1.0.14: {}
+
   lz-string@1.5.0: {}
 
   playwright-core@1.66.1: {}
@@ -301,7 +332,18 @@ snapshots:
     dependencies:
       playwright-core: 1.66.1
 
+  polygon-clipping@0.15.7:
+    dependencies:
+      robust-predicates: 3.0.3
+      splaytree: 3.2.4
+
   prettier@3.10.3: {}
+
+  robust-predicates@3.0.3: {}
+
+  splaytree@3.2.4: {}
+
+  splaytree@4.0.1: {}
 
   typescript@7.1.2:
     optionalDependencies:

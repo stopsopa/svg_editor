@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Path operations</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./pathops.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./pathops.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>Operations on a path as a whole</h2>
+        <p>
+          Moving an anchor rewrites only the segments it touches. The operations here change the path as a whole and
+          write it out again as absolute commands: reversing its direction, breaking it into its subpaths or
+          combining paths into one, opening and closing, joining ends which lie on each other, and the two which
+          throw information away: <strong>flatten</strong> (curves become straight pieces) and <strong>simplify</strong> (points which
+          are not needed are removed). Those two are one-way actions in the editor.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <div class="gcp-css po-row" data-testid="po-samples"></div>
+        <div class="gcp-css po-row">
+          <button type="button" class="secondary gcp-small" data-testid="po-reverse">reverse</button>
+          <button type="button" class="secondary gcp-small" data-testid="po-break">break apart</button>
+          <button type="button" class="secondary gcp-small" data-testid="po-combine">combine</button>
+          <button type="button" class="secondary gcp-small" data-testid="po-close">close</button>
+          <button type="button" class="secondary gcp-small" data-testid="po-open">open</button>
+          <button type="button" class="secondary gcp-small" data-testid="po-join">join ends</button>
+          <button type="button" class="secondary gcp-small" data-testid="po-flatten">flatten</button>
+          <button type="button" class="secondary gcp-small" data-testid="po-simplify">simplify</button>
+          <label class="po-label">tolerance <input type="text" class="po-field" data-testid="po-tolerance" value="0.5" aria-label="tolerance" /></label>
+        </div>
+        <div class="po-columns">
+          <div class="po-canvas" data-testid="po-canvas"></div>
+          <div>
+            <table class="po-table">
+              <tbody>
+                <tr><th>paths</th><td data-testid="po-count">1</td></tr>
+                <tr><th>anchors</th><td data-testid="po-anchors">0</td></tr>
+                <tr><th>last operation</th><td data-testid="po-message">-</td></tr>
+              </tbody>
+            </table>
+            <pre class="case-code po-text" data-testid="po-source"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="P1" data-testid="gallery-P1">
+            <h3>P1: a reversed curve is another curve</h3>
+            <p>A curve segment has a handle at each end. Walking it backwards, the first handle is the one which was the second: reversing only the order of the points bends every curve the wrong way.</p>
+          </article>
+          <article class="gallery-card" id="P2" data-testid="gallery-P2">
+            <h3>P2: a reversed arc bends to the other side</h3>
+            <p>An arc says which way round it goes. From the other end the same arc goes the other way round: the sweep flag is flipped.</p>
+          </article>
+          <article class="gallery-card" id="P3" data-testid="gallery-P3">
+            <h3>P3: flattening too rough or too fine</h3>
+            <p>Cut into a fixed number of pieces, a tight bend gets corners and a nearly straight curve gets hundreds of points. Each curve is cut until it is nowhere further from its pieces than the tolerance, and no more.</p>
+          </article>
+          <article class="gallery-card" id="P4" data-testid="gallery-P4">
+            <h3>P4: simplifying spoils the shape</h3>
+            <p>Removing every second point rounds off corners. Only points which lie within the tolerance of the line between their neighbours go. An open path keeps its ends, a closed one stays closed.</p>
+          </article>
+          <article class="gallery-card" id="P5" data-testid="gallery-P5">
+            <h3>P5: breaking apart fills the hole</h3>
+            <p>The hole of a ring is its second subpath. As separate paths the inner one is a shape lying on the outer one: the hole is painted over. This is what breaking apart means; it is said, and combine puts the hole back.</p>
+          </article>
+          <article class="gallery-card" id="P6" data-testid="gallery-P6">
+            <h3>P6: joining draws a line nobody asked for</h3>
+            <p>Ends are joined when they lie on each other within the tolerance. Ends which are apart stay apart: a line across the drawing is not a join.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

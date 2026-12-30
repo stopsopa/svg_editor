@@ -25,8 +25,10 @@
  *   3. every element of an array has to have the type of the first element of the default array
  *   4. a key missing in config.json gets the default
  *   5. "shortcuts" is the exception from rule 1: it is a free map "action id" -> list of key combinations,
- *      because the list of actions belongs to the modules registering them (checked by shortcuts lib)
+ *      because the list of actions belongs to the modules registering them (checked by shortcuts lib).
+ *      Only the syntax of every key combination is checked here ("Mod+Shift+Z")
  */
+import { parseKeys } from "./shortcuts.lib.ts";
 
 export const defaults = {
   document: {
@@ -131,6 +133,13 @@ function validateFreeMap(path: string, value: unknown): Record<string, string[]>
     for (const item of list) {
       if (typeof item !== "string") {
         throw new Error(`config: key >${path}.${key}< should contain only strings, found ${typeOf(item)}`);
+      }
+
+      // syntax of the key combination; the platform does not matter for the syntax
+      try {
+        parseKeys(item, "other");
+      } catch (error) {
+        throw new Error(`config: key >${path}.${key}<: ${(error as Error).message.replace("shortcuts: ", "")}`);
       }
     }
 

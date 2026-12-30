@@ -1,0 +1,55 @@
+/*
+ * Styles of color.html: the drawing and the picker next to what was written.
+ * The looks of the picker itself (.color-*) are in common.css, because the editor shows the same component.
+ */
+@import url("./coords.css");
+
+.co-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.co-muted {
+  color: var(--color-muted);
+}
+
+.co-columns {
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.co-canvas {
+  width: 360px;
+  height: 140px;
+  margin-bottom: 12px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+}
+
+.co-table {
+  border-collapse: collapse;
+  margin-bottom: 12px;
+
+  th,
+  td {
+    text-align: left;
+    padding: 4px 16px 4px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  th {
+    font-weight: normal;
+    color: var(--color-muted);
+  }
+}
+
+.co-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}

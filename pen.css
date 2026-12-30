@@ -1,0 +1,56 @@
+/* Styles of pen.html: the drawing with its overlay next to the readouts of the pen. */
+@import url("./coords.css");
+
+.pn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.pn-columns {
+  display: grid;
+  grid-template-columns: 600px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.pn-canvas {
+  position: relative;
+  width: 600px;
+  height: 360px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+  touch-action: none;
+  cursor: crosshair;
+  outline: none;
+}
+
+.pn-table {
+  border-collapse: collapse;
+  margin-bottom: 12px;
+
+  th,
+  td {
+    text-align: left;
+    padding: 4px 16px 4px 0;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+
+  th {
+    font-weight: normal;
+    color: var(--color-muted);
+    white-space: nowrap;
+  }
+
+  code {
+    overflow-wrap: anywhere;
+  }
+}
+
+.pn-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}

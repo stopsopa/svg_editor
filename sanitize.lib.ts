@@ -29,8 +29,10 @@
 import DOMPurify from "dompurify";
 
 export type Removed = {
-  kind: "element" | "attribute";
-  // name of the removed element, or of the removed attribute
+  // "comment": an xml comment. The cleaner drops every comment (their text can be used to smuggle markup
+  // when a document is read again as html); it does not list them, so they are counted here
+  kind: "element" | "attribute" | "comment";
+  // name of the removed element, or of the removed attribute; for a comment its first words
   name: string;
   // for an attribute: the element it was on
   on?: string;
@@ -144,6 +146,21 @@ export function sanitizeSvg(text: string): SanitizeResult {
 
   pending = [];
 
+  // comments of the drawing, to tell afterwards which of them are gone
+  const commentsOf = (): Comment[] => {
+    const walker = parsed.createTreeWalker(root, NodeFilter.SHOW_COMMENT);
+
+    const found: Comment[] = [];
+
+    while (walker.nextNode() !== null) {
+      found.push(walker.currentNode as Comment);
+    }
+
+    return found;
+  };
+
+  const comments = commentsOf();
+
   const removed: Removed[] = [];
 
   // an animation may write into an attribute while it runs: one aimed at a link or at an event handler
@@ -190,6 +207,14 @@ export function sanitizeSvg(text: string): SanitizeResult {
 
   removed.push(...pending);
 
+  const kept = commentsOf();
+
+  for (const comment of comments) {
+    if (!kept.includes(comment)) {
+      removed.push({ kind: "comment", name: (comment.data || "").trim().replace(/\s+/g, " ").slice(0, 40) });
+    }
+  }
+
   return { root: root as unknown as SVGSVGElement, removed, error: null };
 }
 
@@ -204,7 +229,13 @@ export function describeRemoved(removed: Removed[]): string[] {
 
   let programSpecific = 0;
 
+  const comments = removed.filter((item) => item.kind === "comment");
+
   for (const item of removed) {
+    if (item.kind === "comment") {
+      continue;
+    }
+
     if (item.kind === "attribute" && /^(inkscape|sodipodi|sketch|serif|figma|xmlns:(inkscape|sodipodi|sketch|serif|figma|dc|cc|rdf))[:=]?/i.test(item.name)) {
       programSpecific += 1;
 
@@ -218,6 +249,11 @@ export function describeRemoved(removed: Removed[]): string[] {
 
   for (const [line, count] of counts) {
     lines.push(count === 1 ? line : `${line} (${count}×)`);
+  }
+
+  // comments carry no drawing, but they may carry a licence: said, with the words of the first one
+  if (comments.length > 0) {
+    lines.push(`removed ${comments.length === 1 ? "a comment" : `${comments.length} comments`} ("${comments[0].name}"${comments.length === 1 ? "" : ", …"}): comments are not kept`);
   }
 
   if (programSpecific > 0) {

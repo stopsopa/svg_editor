@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shapes</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./shapes.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./shapes.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>Shapes are numbers with names</h2>
+        <p>
+          A <code>&lt;rect&gt;</code> is a position, a width, a height and a corner radius; a <code>&lt;circle&gt;</code> is a centre and a
+          radius. That is what makes them easy to edit, and it is why they are kept as they are for as long as
+          possible. Drawing one is a single drag. Converting one to a path is a <strong>one-way action</strong>: the outline stays
+          identical, but there is no width to change any more.
+        </p>
+        <table class="sh-table">
+          <tbody>
+            <tr><th>drag</th><td>the shape between press and release, in any direction</td></tr>
+            <tr><th><kbd>⇧</kbd> + drag</th><td>square, circle, a line in 45 degree steps</td></tr>
+            <tr><th><kbd>⌥</kbd> + drag</th><td>the press is the centre, the shape grows around it</td></tr>
+            <tr><th><kbd>Esc</kbd> while dragging</th><td>nothing is created</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <div class="gcp-css sh-row">
+          <div class="button-group">
+            <button type="button" class="gcp-small" data-testid="sh-kind-rect">rectangle</button>
+            <button type="button" class="secondary gcp-small" data-testid="sh-kind-ellipse">ellipse</button>
+            <button type="button" class="secondary gcp-small" data-testid="sh-kind-line">line</button>
+          </div>
+          <div class="button-group">
+            <button type="button" class="gcp-small" data-testid="sh-into-root">into the root</button>
+            <button type="button" class="secondary gcp-small" data-testid="sh-into-group">into the tilted group</button>
+          </div>
+          <button type="button" class="secondary gcp-small" data-testid="sh-reset">reset</button>
+        </div>
+        <div class="gcp-css sh-row">
+          <span class="sh-muted">convert to path:</span>
+          <button type="button" class="secondary gcp-small" data-testid="sh-convert-card">the rounded card</button>
+          <button type="button" class="secondary gcp-small" data-testid="sh-convert-egg">the ellipse</button>
+          <button type="button" class="secondary gcp-small" data-testid="sh-convert-tri">the polygon</button>
+          <button type="button" class="secondary gcp-small" data-testid="sh-convert-wide">the rect with width in %</button>
+        </div>
+        <div class="sh-columns">
+          <div class="sh-canvas" data-testid="sh-canvas" tabindex="0"></div>
+          <div>
+            <table class="sh-table">
+              <tbody>
+                <tr><th>last change</th><td><code data-testid="sh-last"></code></td></tr>
+                <tr><th>last refusal</th><td data-testid="sh-message">-</td></tr>
+                <tr><th>steps of history</th><td data-testid="sh-commits">0</td></tr>
+              </tbody>
+            </table>
+            <pre class="case-code sh-text" data-testid="sh-text"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="H1" data-testid="gallery-H1">
+            <h3>H1: a click leaves an invisible shape</h3>
+            <p>A press and release without a drag would write a rect of width 0 into the file: nothing to see, nothing to click, but it is there. A shape is created only once the pointer has really moved, and is kept only when it has a size.</p>
+          </article>
+          <article class="gallery-card" id="H2" data-testid="gallery-H2">
+            <h3>H2: dragging up or to the left</h3>
+            <p>Width = release minus press is negative when dragging to the left. A rect with a negative width is an error and is not drawn at all. The box is always the smaller corner plus a positive size.</p>
+          </article>
+          <article class="gallery-card" id="H3" data-testid="gallery-H3">
+            <h3>H3: the shape is not under the cursor</h3>
+            <p>Inside of a rotated and scaled group the pointer is converted into the coordinates of that group, so the corners of the new shape are where the drag started and ended.</p>
+          </article>
+          <article class="gallery-card" id="H4" data-testid="gallery-H4">
+            <h3>H4: the path is not the same outline</h3>
+            <p>Round corners approximated by curves, radii not cut to half of the side, the outline starting at another point: the picture shifts a little, dashes move. The path is written the way the specification defines the outline of each shape, with true arcs.</p>
+          </article>
+          <article class="gallery-card" id="H5" data-testid="gallery-H5">
+            <h3>H5: converting loses what the shape carried</h3>
+            <p>The new path stands where the shape stood in the drawing order and keeps its id, class, paint and transform. Only the geometry attributes become <code>d</code>.</p>
+          </article>
+          <article class="gallery-card" id="H6" data-testid="gallery-H6">
+            <h3>H6: sizes which are not plain numbers</h3>
+            <p><code>width="15%"</code> depends on the size of the document, <code>2em</code> on a font. Guessing a number would change the shape as soon as the document is resized. Such shape is not converted; the reason is said.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

@@ -219,4 +219,37 @@ test.describe("document.e2e.ts", () => {
 
     await expect(page.getByTestId("doc-error")).toHaveText("");
   });
+
+  test("an attribute taken away and brought back sits where the text has it: the tree serialises to the identical text", async ({ page }) => {
+    await openPage(page, "/document.html");
+
+    const serialised = (): Promise<string> =>
+      page.getByTestId("doc-canvas").evaluate((host) => new XMLSerializer().serializeToString((host.shadowRoot as ShadowRoot).querySelector("svg") as Element));
+
+    await page.getByTestId("doc-remember").click();
+
+    const before = await serialised();
+
+    expect(before).toContain('<circle id="dot" cx="40" cy="50" r="18"/>');
+
+    // first attributes of two elements go away ...
+    await edit(page, (text) => text.replace('<circle id="dot" cx="40"', '<circle id="dot"').replace('<g id="group" fill="#1a73e8">', "<g>"));
+
+    expect(await serialised()).toContain('<circle id="dot" cy="50" r="18"/>');
+
+    // ... and come back (what an undo does): a morph alone would add them at the end
+    await edit(page, (text) => text.replace('<circle id="dot"', '<circle id="dot" cx="40"').replace("<g>", '<g id="group" fill="#1a73e8">'));
+
+    expect(await serialised()).toBe(before);
+
+    // still morphed, not rebuilt
+    await expect(page.getByTestId("doc-identity")).toHaveText("still the same element");
+
+    // attributes written in another order are kept in that order too
+    await edit(page, (text) => text.replace('<circle id="dot" cx="40" cy="50" r="18"/>', '<circle r="18" cy="50" id="dot" cx="40"/>'));
+
+    expect(await serialised()).toContain('<circle r="18" cy="50" id="dot" cx="40"/>');
+
+    await expect(page.getByTestId("doc-identity")).toHaveText("still the same element");
+  });
 });

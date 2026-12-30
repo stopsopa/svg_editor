@@ -42,7 +42,7 @@ export type OverlayOptions = {
 };
 
 // fixed order = drawing order, later ones are on top
-export const layerNames = ["viewport", "selection", "bezier", "guides"] as const;
+export const layerNames = ["viewport", "selection", "transform", "bezier", "pen", "guides"] as const;
 
 export type LayerName = (typeof layerNames)[number];
 

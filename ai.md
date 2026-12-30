@@ -29,3 +29,7 @@ Directory where to copy icon svg files in this project is `svg`
 - [ace-web-component.js](ace-web-component.js) - `ace-editor-web-component` skill, ace itself comes from node_modules/ace-builds (see thirdparty.json)
 - [vanilla-tabs.css](vanilla-tabs.css), [vanilla-tabs.ts](vanilla-tabs.ts) - `vanilla-tabs` skill
 - [queryparams/core](queryparams/core) - `queryparams-vanilla` skill
+- [toast.ts](toast.ts), [toast.css](toast.css) - `popover-vanilla-toast` skill
+- [popover.css](popover.css) - `popover-vanilla-tooltip` skill (shared by the whole popover family). `interestfor` polyfill comes from node_modules/interestfor (see thirdparty.json), not from a CDN: the CSP allows only own scripts
+- [modal.ts](modal.ts) - `popover-vanilla-modal-dialog` skill
+- popconfirm (`popover-vanilla-popconfirm` skill) uses the same popover.css

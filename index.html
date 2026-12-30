@@ -7,18 +7,22 @@
     <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-hj0A3uVb3uqMpAhhcIId4CINtqd3mwNMIkW1/rcaCIs='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
     />
     <link rel="preconnect" href="https://rsms.me/" />
     <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
     <link rel="stylesheet" href="./gcp-css.css" />
     <link rel="stylesheet" href="./vanilla-tabs.css" />
+    <link rel="stylesheet" href="./popover.css" />
+    <link rel="stylesheet" href="./toast.css" />
     <link rel="stylesheet" href="./common.css" />
     <link rel="stylesheet" href="./index.css" />
     <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
     <!-- prettier-ignore -->
-    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js"}}</script>
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
     <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <!-- tooltips: interestfor attribute, native in Chrome 142+, this fills it in elsewhere (no CDN: CSP allows own scripts only) -->
+    <script type="module" src="./node_modules/interestfor/src/interestfor.min.js"></script>
     <!-- source editor: <ace-editor> web component, ace itself comes from node_modules (no CDN) -->
     <script type="module" src="./ace-web-component.js" data-main-ace="./node_modules/ace-builds/src-min-noconflict/ace.js"></script>
     <script type="module" src="./index.js"></script>
@@ -30,6 +34,24 @@
     </div>
     <main class="editor" data-testid="editor">
       <div class="editor-toolbar gcp-css gcp-small" data-testid="editor-toolbar">
+        <span class="editor-toolbar-label">file</span>
+        <div class="button-group">
+          <button type="button" class="secondary" data-testid="file-new"></button>
+          <button type="button" class="secondary" data-testid="file-open"></button>
+          <button type="button" class="secondary" data-testid="file-download"></button>
+          <button type="button" class="secondary" data-testid="file-copy-svg"></button>
+          <button type="button" class="secondary" data-testid="file-copy-link"></button>
+        </div>
+        <span class="editor-toolbar-label">tool</span>
+        <div class="button-group">
+          <button type="button" class="secondary" data-testid="tool-select"></button>
+          <button type="button" class="secondary" data-testid="tool-node"></button>
+          <button type="button" class="secondary" data-testid="tool-pen"></button>
+          <button type="button" class="secondary" data-testid="tool-rect"></button>
+          <button type="button" class="secondary" data-testid="tool-ellipse"></button>
+          <button type="button" class="secondary" data-testid="tool-line"></button>
+          <button type="button" class="secondary" data-testid="tool-text"></button>
+        </div>
         <span class="editor-toolbar-label">edit</span>
         <div class="button-group">
           <button type="button" class="secondary" data-testid="undo" disabled>undo</button>
@@ -58,9 +80,7 @@
           </div>
           <div class="editor-pane editor-pane-layers" data-testid="pane-layers">
             <h2>Layers</h2>
-            <div class="editor-pane-body">
-              <p class="editor-muted">The element tree arrives with the <code>tree</code> module (PLAN.md, P5).</p>
-            </div>
+            <div class="editor-pane-body" data-testid="layers"></div>
           </div>
         </section>
         <section class="editor-canvas" data-testid="canvas" data-background="checker" tabindex="0"></section>
@@ -91,6 +111,94 @@
                     </div>
                   </div>
                 </form>
+                <form class="gcp-css gcp-small editor-group editor-group-document" data-testid="group-selection">
+                  <h3>Selection: changes are saved in the SVG</h3>
+                  <p data-testid="selection-status">-</p>
+                  <p data-testid="selection-note" hidden></p>
+                  <div class="button-group">
+                    <button type="button" class="secondary" data-testid="sel-group"></button>
+                    <button type="button" class="secondary" data-testid="sel-ungroup"></button>
+                  </div>
+                  <div class="button-group">
+                    <button type="button" class="secondary" data-testid="sel-forward"></button>
+                    <button type="button" class="secondary" data-testid="sel-backward"></button>
+                  </div>
+                  <div class="button-group">
+                    <button type="button" class="secondary" data-testid="sel-flip-h"></button>
+                    <button type="button" class="secondary" data-testid="sel-flip-v"></button>
+                  </div>
+                  <button type="button" class="secondary" data-testid="sel-duplicate"></button>
+                  <button type="button" class="secondary" data-testid="sel-to-path"></button>
+                  <button type="button" class="secondary" data-testid="sel-apply"></button>
+                  <button type="button" class="secondary" data-testid="sel-simplify"></button>
+                  <div class="editor-pathops" data-testid="group-pathops">
+                    <div class="button-group">
+                      <button type="button" class="secondary" data-testid="path-reverse"></button>
+                      <button type="button" class="secondary" data-testid="path-close"></button>
+                      <button type="button" class="secondary" data-testid="path-open"></button>
+                      <button type="button" class="secondary" data-testid="path-join"></button>
+                    </div>
+                    <div class="button-group">
+                      <button type="button" class="secondary" data-testid="path-break"></button>
+                      <button type="button" class="secondary" data-testid="path-combine"></button>
+                    </div>
+                    <div class="button-group">
+                      <button type="button" class="secondary" data-testid="sel-clip"></button>
+                      <button type="button" class="secondary" data-testid="sel-mask"></button>
+                    </div>
+                    <button type="button" class="secondary" data-testid="sel-release"></button>
+                    <div class="button-group">
+                      <button type="button" class="secondary" data-testid="bool-union"></button>
+                      <button type="button" class="secondary" data-testid="bool-intersection"></button>
+                      <button type="button" class="secondary" data-testid="bool-difference"></button>
+                      <button type="button" class="secondary" data-testid="bool-exclusion"></button>
+                    </div>
+                    <div class="editor-offset">
+                      <input type="text" data-testid="offset-distance" value="1" aria-label="distance of the offset, in units of the drawing" />
+                      <div class="button-group">
+                        <button type="button" class="secondary" data-testid="offset-grow"></button>
+                        <button type="button" class="secondary" data-testid="offset-shrink"></button>
+                        <button type="button" class="secondary" data-testid="offset-stroke"></button>
+                      </div>
+                    </div>
+                    <button type="button" class="secondary" data-testid="path-flatten"></button>
+                    <button type="button" class="secondary" data-testid="path-thin"></button>
+                  </div>
+                  <button type="button" class="secondary gcp-error" data-testid="sel-delete"></button>
+                  <div class="editor-shape" data-testid="shape-fields" hidden></div>
+                </form>
+                <form class="gcp-css gcp-small editor-group editor-group-document" data-testid="group-text" hidden>
+                  <h3>Text: saved in the SVG</h3>
+                  <p data-testid="text-status">Click on the canvas to start a text, or click a text to change it. Enter: new line. ⌘Enter or a click outside: keep. Esc: as it was.</p>
+                  <div data-testid="text-panel"></div>
+                </form>
+                <form class="gcp-css gcp-small editor-group editor-group-document" data-testid="group-paint">
+                  <h3>Paint: saved in the SVG</h3>
+                  <div data-testid="paint"></div>
+                  <div class="editor-gradient" data-testid="group-gradient" hidden>
+                    <h3>Fill as a gradient</h3>
+                    <div data-testid="gradient"></div>
+                  </div>
+                  <div class="editor-gradient" data-testid="group-effect" hidden>
+                    <h3>Effect</h3>
+                    <div data-testid="effect"></div>
+                  </div>
+                </form>
+                <form class="gcp-css gcp-small editor-group editor-group-document" data-testid="group-node" hidden>
+                  <h3>Path: saved in the SVG</h3>
+                  <p data-testid="node-status">-</p>
+                  <div class="button-group">
+                    <button type="button" class="secondary" data-testid="node-symmetric"></button>
+                    <button type="button" class="secondary" data-testid="node-smooth"></button>
+                    <button type="button" class="secondary" data-testid="node-corner"></button>
+                  </div>
+                  <button type="button" class="secondary gcp-error" data-testid="node-delete"></button>
+                </form>
+                <div class="editor-group editor-group-document" data-testid="group-pen" hidden>
+                  <h3>Pen: draws a new path into the SVG</h3>
+                  <p data-testid="pen-status">-</p>
+                  <p>Click: corner. Press and drag: curve. Click the first anchor: close. Enter: finish open. Backspace: one anchor back. Esc: throw away.</p>
+                </div>
                 <form class="gcp-css editor-group editor-group-view" data-testid="group-view">
                   <h3>View: editor only, NOT part of the SVG</h3>
                   <p>never saved to the file</p>
@@ -107,9 +215,7 @@
                   </div>
                 </form>
               </div>
-              <div data-testid="panel-shortcuts">
-                <p class="editor-muted">The list of shortcuts arrives with the <code>shortcuts</code> module (PLAN.md, P4).</p>
-              </div>
+              <div data-testid="panel-shortcuts" class="editor-shortcuts"></div>
               <div data-testid="panel-problems"></div>
             </div>
           </div>

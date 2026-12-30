@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Shortcuts</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./popover.css" />
+    <link rel="stylesheet" href="./toast.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./shortcuts.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <!-- tooltips: interestfor attribute, native in Chrome 142+, this fills it in elsewhere (no CDN: CSP allows own scripts only) -->
+    <script type="module" src="./node_modules/interestfor/src/interestfor.min.js"></script>
+    <script type="module" src="./shortcuts.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>One list, two uses</h2>
+        <p>
+          A shortcut handled in one place and described in another drifts apart: the help shows keys which no longer
+          work, or misses new ones. Here every shortcut is <strong>one entry of one list</strong>. The keyboard is
+          handled from that list and the Shortcuts tab is drawn from that list, so they cannot disagree.
+        </p>
+        <p>An entry is put together from three places, each written once:</p>
+        <pre class="case-code">// shortcuts.lib.ts, the catalog: what the action is
+undo: { context: "everywhere", description: "Undo", explanation: "One shared history ..." }
+
+// config.json: which keys trigger it, so any key can be remapped
+"shortcuts": { "undo": ["Mod+Z"] }
+
+// the module: what it does
+registry.register("undo", () => history.undo());</pre>
+        <p>
+          No other module listens to the keyboard. A unit test fails when a <code>keydown</code> listener appears
+          anywhere outside of <code>shortcuts.lib.ts</code>.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>
+          Every shortcut of the editor is registered on this page with an action which only writes to the log.
+          Click the canvas box, pick a tool, press keys. Then click into the field or the source stand-in and press
+          the same keys: they are typed, nothing fires (undo and redo still work in the source).
+        </p>
+        <div class="sc-columns">
+          <div>
+            <div class="gcp-css sc-row">
+              <div class="button-group" data-testid="sc-tools">
+                <button type="button" class="secondary gcp-small" data-testid="sc-tool-select">select tool</button>
+                <button type="button" class="secondary gcp-small" data-testid="sc-tool-node">node tool</button>
+                <button type="button" class="secondary gcp-small" data-testid="sc-tool-draw">draw tool</button>
+              </div>
+            </div>
+            <div class="sc-canvas" data-testid="sc-canvas" tabindex="0">canvas: click here, then press keys</div>
+            <form class="gcp-css" data-testid="sc-form">
+              <div class="input-wrapper">
+                <input type="text" id="sc-input" placeholder=" " data-testid="sc-input" autocomplete="off" />
+                <label for="sc-input">A field: keys are typed here</label>
+              </div>
+            </form>
+            <form class="gcp-css" data-testid="sc-text-form">
+              <div class="input-wrapper">
+                <input type="text" id="sc-text" placeholder=" " data-testid="sc-text" data-text-input autocomplete="off" />
+                <label for="sc-text">The box of the text tool: only its two shortcuts work</label>
+              </div>
+            </form>
+            <!-- stand-in for the source editor: the real one is the same element name with ace inside -->
+            <ace-editor class="sc-ace">
+              <textarea rows="3" data-testid="sc-ace" spellcheck="false" aria-label="stand-in for the source editor"></textarea>
+            </ace-editor>
+            <p class="sc-muted">state: <span data-testid="sc-state"></span></p>
+            <p>last fired: <strong data-testid="sc-fired" data-id="" data-count="0">nothing yet</strong></p>
+            <ul class="sc-log" data-testid="sc-log"></ul>
+          </div>
+          <div class="sc-tab" data-testid="sc-tab"></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Buttons come from a list too</h2>
+        <p>
+          The same idea is used for buttons (<code>actions.lib.ts</code>): an action is registered once, and its button gets the
+          label, the tooltip with the keys of its shortcut and the disabled state from that entry. An action which
+          throws information away is registered as <strong>one-way</strong>: its button carries a visible mark, its tooltip says
+          what is lost, and right after it ran a message offers the way back.
+        </p>
+        <div class="gcp-css sc-row">
+          <button type="button" class="secondary gcp-small" data-testid="sc-act-convert"></button>
+          <button type="button" class="secondary gcp-small" data-testid="sc-act-undo"></button>
+        </div>
+        <pre class="case-code" data-testid="sc-act-doc"></pre>
+      </section>
+
+      <section>
+        <h2>Where a shortcut works</h2>
+        <p>Each shortcut belongs to exactly one context. Focus and the active tool decide which contexts are alive:</p>
+        <table class="sc-table">
+          <thead>
+            <tr><th>context</th><th>alive when</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>everywhere</td><td>whole page, also while typing in the source editor. Not in a form field</td></tr>
+            <tr><td>canvas</td><td>focus on the canvas, any tool</td></tr>
+            <tr><td>select / node / draw</td><td>focus on the canvas and that tool active</td></tr>
+          </tbody>
+        </table>
+        <p>
+          This is why <kbd>Delete</kbd> can mean "delete object" with the select tool and "delete anchor" with the node
+          tool without a conflict, and why <kbd>V</kbd> is safe to type into a field.
+        </p>
+      </section>
+
+      <section>
+        <h2>One config, two platforms</h2>
+        <p>
+          <code>Mod</code> in <code>config.json</code> is Command on mac and Ctrl on Windows and Linux. The UI always
+          shows the keys of the platform it runs on. This page runs on: <strong data-testid="sc-platform"></strong>.
+        </p>
+        <table class="sc-table" data-testid="sc-platforms">
+          <thead>
+            <tr><th>action</th><th>config.json</th><th>mac</th><th>Windows / Linux</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <p>Each card is a real mistake in the bindings, given to the registry on this page. Below it: what the registry reports. In the editor the same lines land in the Problems tab.</p>
+        <div class="gallery">
+          <article class="gallery-card" id="S1" data-testid="gallery-S1">
+            <h3>S1: the same keys given twice</h3>
+            <p>Two actions which can be alive at the same moment get the same keys: one of them never runs. Found at start, not by a confused user.</p>
+            <pre class="case-code" data-testid="sc-S1-bindings"></pre>
+            <ul class="sc-problems" data-testid="sc-S1-problems"></ul>
+          </article>
+          <article class="gallery-card" id="S2" data-testid="gallery-S2">
+            <h3>S2: keys the browser never gives away</h3>
+            <p>Closing a tab, opening a new one, reload: a page cannot take these. A binding to them would silently do nothing.</p>
+            <pre class="case-code" data-testid="sc-S2-bindings"></pre>
+            <ul class="sc-problems" data-testid="sc-S2-problems"></ul>
+          </article>
+          <article class="gallery-card" id="S3" data-testid="gallery-S3">
+            <h3>S3: keys for an action which does not exist</h3>
+            <p>A typo in the name of an action in <code>config.json</code>: the keys go nowhere.</p>
+            <pre class="case-code" data-testid="sc-S3-bindings"></pre>
+            <ul class="sc-problems" data-testid="sc-S3-problems"></ul>
+          </article>
+          <article class="gallery-card" id="S4" data-testid="gallery-S4">
+            <h3>S4: keys which cannot be read</h3>
+            <p>A misspelled key or modifier. The config loader refuses such file before the editor starts; the registry reports it too.</p>
+            <pre class="case-code" data-testid="sc-S4-bindings"></pre>
+            <ul class="sc-problems" data-testid="sc-S4-problems"></ul>
+          </article>
+          <article class="gallery-card" id="S5" data-testid="gallery-S5">
+            <h3>S5: a shortcut firing while typing</h3>
+            <p>
+              Single letters are shortcuts (<kbd>V</kbd>, <kbd>P</kbd>, <kbd>1</kbd>, <kbd>Delete</kbd>). A listener which does not look at the
+              focus deletes the selection when a number is corrected in a field. Here nothing fires in a field, and in the source editor only undo and redo.
+            </p>
+            <p class="gallery-try">Try: type into the field of "Try it" above. The test of this page presses every registered key there.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

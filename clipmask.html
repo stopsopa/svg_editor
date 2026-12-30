@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Clip and mask</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./clipmask.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./clipmask.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>One object cutting another</h2>
+        <p>
+          A <strong>clip</strong> shows of an object only what lies inside of the outline of another shape. A <strong>mask</strong> does
+          the same softly: where the masking shape is white the object shows, where it is black it does not, grey
+          in between. In the file the cutting shape leaves the drawing: it moves into a
+          <code>&lt;clipPath&gt;</code> or <code>&lt;mask&gt;</code> in <code>&lt;defs&gt;</code>, and the object points to it.
+        </p>
+        <p>
+          Assign: select the objects and, on top of them, the shape to cut with. Release brings the shape back as an
+          ordinary object where it was cutting. Release is a one-way action: the link between the two is gone.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <p>The blue card is rotated and moved by a transform of its own. The white circle on top of it is the shape to cut with.</p>
+        <div class="gcp-css cm-row">
+          <button type="button" class="secondary gcp-small" data-testid="cm-clip">clip the card with the circle</button>
+          <button type="button" class="secondary gcp-small" data-testid="cm-mask">mask the card with the circle</button>
+          <button type="button" class="secondary gcp-small" data-testid="cm-clip-pair">clip the two squares with the star</button>
+          <button type="button" class="secondary gcp-small" data-testid="cm-release">release the card</button>
+          <button type="button" class="secondary gcp-small" data-testid="cm-release-shared">release the first of the two sharing a clip</button>
+          <button type="button" class="secondary gcp-small" data-testid="cm-reset">reset</button>
+        </div>
+        <div class="cm-columns">
+          <div class="cm-canvas" data-testid="cm-canvas"></div>
+          <div>
+            <table class="cm-table">
+              <tbody>
+                <tr><th>last operation</th><td data-testid="cm-message">-</td></tr>
+              </tbody>
+            </table>
+            <pre class="case-code cm-text" data-testid="cm-source"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="M1" data-testid="gallery-M1">
+            <h3>M1: the clip jumps</h3>
+            <p>What is inside of a <code>&lt;clipPath&gt;</code> is read in the coordinates of the object pointing to it, after that object's transform. The card is rotated: moved into the clip path as it is, the circle would be rotated with it and cut somewhere else. The transform of the card is taken out of the circle first.</p>
+          </article>
+          <article class="gallery-card" id="M2" data-testid="gallery-M2">
+            <h3>M2: a released clip lands elsewhere</h3>
+            <p>Coming back, the shape gets the transform of the object it clipped in front of its own, and stands exactly where it was cutting.</p>
+          </article>
+          <article class="gallery-card" id="M3" data-testid="gallery-M3">
+            <h3>M3: released for one, gone for all</h3>
+            <p>Two objects point to the same clip. Releasing one must leave the other clipped: the clip stays, and a copy of its shape comes back.</p>
+          </article>
+          <article class="gallery-card" id="M4" data-testid="gallery-M4">
+            <h3>M4: a second clip replaces the first</h3>
+            <p>An object has one <code>clip-path</code>. Assigning another would silently throw the first away. It is refused: release first.</p>
+          </article>
+          <article class="gallery-card" id="M5" data-testid="gallery-M5">
+            <h3>M5: clip paths nobody uses</h3>
+            <p>After the last object lets go of it, the <code>&lt;clipPath&gt;</code> is removed, and a <code>&lt;defs&gt;</code> it leaves empty with it.</p>
+          </article>
+          <article class="gallery-card" id="M6" data-testid="gallery-M6">
+            <h3>M6: the id of the clip exists</h3>
+            <p>A new clip path gets an id no element of the drawing has.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

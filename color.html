@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Color</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./color.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./color.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>Picking a colour</h2>
+        <p>
+          The picker offers what is most likely wanted, in this order: no paint, the colour of the surrounding text
+          (<code>currentColor</code>, what makes an icon take the colour of the button it sits in), the colours the
+          drawing already uses, a few presets, and any other colour through the colour dialog or typed in.
+        </p>
+        <p>It only says which text was picked. Where that text is written is decided by the paint property resolver.</p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <div class="gcp-css co-row">
+          <span class="co-muted">the fill of:</span>
+          <div class="button-group" data-testid="co-targets">
+            <button type="button" class="gcp-small" data-testid="co-target-blue">the blue circle</button>
+            <button type="button" class="secondary gcp-small" data-testid="co-target-sky">the gradient square</button>
+            <button type="button" class="secondary gcp-small" data-testid="co-target-plain">the black square</button>
+          </div>
+        </div>
+        <div class="co-columns">
+          <div>
+            <div class="co-canvas" data-testid="co-canvas"></div>
+            <form class="gcp-css co-picker" data-testid="co-picker"></form>
+          </div>
+          <div>
+            <table class="co-table">
+              <tbody>
+                <tr><th>fill as written</th><td data-testid="co-written"></td></tr>
+                <tr><th>really painted</th><td data-testid="co-painted"></td></tr>
+                <tr><th>picks so far</th><td data-testid="co-picks">0</td></tr>
+              </tbody>
+            </table>
+            <pre class="case-code co-text" data-testid="co-source"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="K1" data-testid="gallery-K1">
+            <h3>K1: the same colour several times</h3>
+            <p>The drawing says <code>red</code>, <code>#f00</code> and <code>rgb(255, 0, 0)</code>. Listed as written that is three swatches of one colour. They are one swatch.</p>
+          </article>
+          <article class="gallery-card" id="K2" data-testid="gallery-K2">
+            <h3>K2: picking rewrites the notation</h3>
+            <p>The file calls its red <code>red</code>. Picking that swatch writes <code>red</code>, not the form the browser reports.</p>
+          </article>
+          <article class="gallery-card" id="K3" data-testid="gallery-K3">
+            <h3>K3: not every paint is a colour</h3>
+            <p>"No paint" and "the colour of the text around" cannot be chosen in a colour dialog. They are the first two swatches.</p>
+          </article>
+          <article class="gallery-card" id="K4" data-testid="gallery-K4">
+            <h3>K4: the dialog shows black for what it cannot show</h3>
+            <p>The colour dialog of the browser knows only <code>#rrggbb</code>. For a gradient, <code>currentColor</code> or a half transparent colour it has nothing true to show. Here it is dimmed then, and nothing is written until a colour is really chosen in it.</p>
+          </article>
+          <article class="gallery-card" id="K5" data-testid="gallery-K5">
+            <h3>K5: text which is not a colour</h3>
+            <p>Whatever is typed is given to the browser to read. Only what it understands as a colour reaches the file; the rest is refused at the field.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

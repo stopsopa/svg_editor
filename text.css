@@ -1,0 +1,71 @@
+/*
+ * Styles of text.html: the drawing next to the panel.
+ * The looks of the panel and of the picker (.style-*, .color-*) are in common.css.
+ */
+@import url("./coords.css");
+
+.tx-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tx-muted {
+  color: var(--color-muted);
+}
+
+.tx-warning {
+  color: var(--color-error);
+}
+
+.tx-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+
+.tx-canvas {
+  width: 420px;
+  height: 180px;
+  margin-bottom: 12px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+}
+
+.tx-panel {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 12px;
+}
+
+.tx-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+
+.tx-canvas {
+  position: relative;
+  cursor: text;
+  outline: none;
+}
+
+.tx-table {
+  border-collapse: collapse;
+  margin: 12px 0;
+
+  th,
+  td {
+    text-align: left;
+    padding: 4px 16px 4px 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  th {
+    font-weight: normal;
+    color: var(--color-muted);
+  }
+}

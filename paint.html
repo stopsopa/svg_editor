@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gradients</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./paint.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./paint.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>A gradient is not a value of the shape</h2>
+        <p>
+          A colour is written on the shape. A gradient is an element of its own, kept in <code>&lt;defs&gt;</code>,
+          and the shape only points to it: <code>fill="url(#sky)"</code>. Several shapes can point to the same one,
+          and a gradient can take its stops from another gradient. Editing "the fill of this shape" therefore means
+          editing something the shape does not own.
+        </p>
+        <p>
+          The editor makes a gradient for a shape out of the colour it has, edits its stops (a click on the strip
+          adds one, coloured as the gradient is there) and its direction, says when the gradient is shared and
+          offers a copy for this shape alone, and removes a gradient nobody uses any more.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <div class="gcp-css pa-row">
+          <span class="pa-muted">the fill of:</span>
+          <div class="button-group">
+            <button type="button" class="gcp-small" data-testid="pa-target-plain">the blue square</button>
+            <button type="button" class="secondary gcp-small" data-testid="pa-target-first">the first of two sharing a gradient</button>
+            <button type="button" class="secondary gcp-small" data-testid="pa-target-linked">the one whose stops are borrowed</button>
+          </div>
+          <span class="pa-warning" data-testid="pa-warning"></span>
+        </div>
+        <div class="pa-columns">
+          <div>
+            <div class="pa-canvas" data-testid="pa-canvas"></div>
+            <pre class="case-code pa-text" data-testid="pa-source"></pre>
+          </div>
+          <form class="gcp-css pa-panel" data-testid="pa-panel"></form>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="G1" data-testid="gallery-G1">
+            <h3>G1: one gradient, several shapes</h3>
+            <p>Two squares point to the same gradient. Changing "the fill of the first" changes the second, which is not even selected. The editor says how many shapes use the gradient and offers a copy for this shape alone.</p>
+          </article>
+          <article class="gallery-card" id="G2" data-testid="gallery-G2">
+            <h3>G2: stops out of order</h3>
+            <p>A stop at 0.2 after a stop at 0.5, an offset of 140%: the browser draws something, the file keeps nonsense. A stop cannot be moved past its neighbours or outside of 0 to 1.</p>
+          </article>
+          <article class="gallery-card" id="G3" data-testid="gallery-G3">
+            <h3>G3: too few stops</h3>
+            <p>One stop is a plain colour written in a complicated way; none is no paint at all. Two stops are the least: removing below that is refused.</p>
+          </article>
+          <article class="gallery-card" id="G4" data-testid="gallery-G4">
+            <h3>G4: the new gradient takes a used id</h3>
+            <p>Every new gradient named "linear" would make the second shape point to the gradient of the first. A new one gets an id which is free.</p>
+          </article>
+          <article class="gallery-card" id="G5" data-testid="gallery-G5">
+            <h3>G5: gradients nobody uses</h3>
+            <p>Back to a plain colour, the gradient stays in <code>&lt;defs&gt;</code>: dead weight in every copy of the icon. A gradient the last shape stopped using is removed, and an empty <code>&lt;defs&gt;</code> with it.</p>
+          </article>
+          <article class="gallery-card" id="G6" data-testid="gallery-G6">
+            <h3>G6: borrowed stops</h3>
+            <p>A gradient with <code>href="#base"</code> and no stops uses the stops of the other one. "Its" stops are not its own: editing them would change the other gradient and everything using it. It first gets stops of its own.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

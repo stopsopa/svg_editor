@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Effects</title>
+    <!-- CSP: second layer of defence after sanitize (PLAN.md 4.1). The sha256 is the hash of the importmap below. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'sha256-bMda/c7ASbtrJt+W0zRw8OEymoOb6JfwXHUNUMnTND4='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src 'self' https://rsms.me; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <link rel="preconnect" href="https://rsms.me/" />
+    <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
+    <link rel="stylesheet" href="./gcp-css.css" />
+    <link rel="stylesheet" href="./common.css" />
+    <link rel="stylesheet" href="./filter.css" />
+    <!-- npm packages are loaded as they are shipped, see thirdparty.json and PLAN.md section 2 -->
+    <!-- prettier-ignore -->
+    <script type="importmap">{"imports":{"dompurify":"./node_modules/dompurify/dist/purify.es.mjs","idiomorph":"./node_modules/idiomorph/dist/idiomorph.esm.js","polygon-clipping":"./node_modules/polygon-clipping/dist/polygon-clipping.esm.js","splaytree":"./node_modules/splaytree/dist/splaytree.js","robust-predicates":"./node_modules/robust-predicates/esm/orient2d.js"}}</script>
+    <script src="./node_modules/lz-string/libs/lz-string.min.js"></script>
+    <script type="module" src="./filter.js"></script>
+  </head>
+  <body class="iter">
+    <header class="page-header" data-testid="page-header"></header>
+      <section>
+        <h2>Three effects, not a filter editor</h2>
+        <p>
+          An SVG filter is a small program: about seventeen kinds of building blocks wired into a graph. Editing
+          any filter would be a tool of its own. Here are three ready effects with sliders: drop shadow, glow, blur.
+          Each is written as the simplest filter which does it, and recognised again when the file comes back.
+        </p>
+        <p>
+          Every other filter is <strong>custom</strong>: it keeps working, it is never changed, and the only thing offered is
+          to take it off a shape.
+        </p>
+      </section>
+
+      <section>
+        <h2>Try it</h2>
+        <div class="gcp-css fx-row">
+          <span class="fx-muted">the effect of:</span>
+          <div class="button-group">
+            <button type="button" class="gcp-small" data-testid="fx-target-box">the square</button>
+            <button type="button" class="secondary gcp-small" data-testid="fx-target-first">the first of two sharing a shadow</button>
+            <button type="button" class="secondary gcp-small" data-testid="fx-target-line">the horizontal line</button>
+            <button type="button" class="secondary gcp-small" data-testid="fx-target-odd">the one with a custom filter</button>
+          </div>
+          <span class="fx-warning" data-testid="fx-warning"></span>
+        </div>
+        <div class="fx-columns">
+          <div>
+            <div class="fx-canvas" data-testid="fx-canvas"></div>
+            <pre class="case-code fx-text" data-testid="fx-source"></pre>
+          </div>
+          <form class="gcp-css fx-panel" data-testid="fx-panel"></form>
+        </div>
+      </section>
+
+      <section>
+        <h2>What goes wrong</h2>
+        <div class="gallery">
+          <article class="gallery-card" id="L1" data-testid="gallery-L1">
+            <h3>L1: the shadow is cut off</h3>
+            <p>A filter draws only inside of its region, which by default is only a little bigger than the shape. A far or soft shadow ends in a straight edge. The region is calculated from the box of the shape plus room for the blur and the offset, on every change.</p>
+          </article>
+          <article class="gallery-card" id="L2" data-testid="gallery-L2">
+            <h3>L2: no effect on a straight line</h3>
+            <p>The default region is a percentage of the box of the shape. A horizontal line has a box of no height: any percentage of nothing is nothing, and the effect is gone. The region is given in absolute units.</p>
+          </article>
+          <article class="gallery-card" id="L3" data-testid="gallery-L3">
+            <h3>L3: a slider changes another shape</h3>
+            <p>Two shapes point to the same filter. Before a change the filter is copied for the shape which is edited.</p>
+          </article>
+          <article class="gallery-card" id="L4" data-testid="gallery-L4">
+            <h3>L4: filters nobody uses</h3>
+            <p>When the last shape stops using a preset filter, the filter is removed in the same step. A custom filter is never removed.</p>
+          </article>
+          <article class="gallery-card" id="L5" data-testid="gallery-L5">
+            <h3>L5: a custom filter taken for a preset</h3>
+            <p>A filter is a preset only when it is exactly one: one primitive, the attributes this module writes, nothing else. One more attribute and it is custom, and stays untouched.</p>
+          </article>
+          <article class="gallery-card" id="L6" data-testid="gallery-L6">
+            <h3>L6: the id of the new filter exists</h3>
+            <p>A new filter gets an id no element of the drawing has.</p>
+          </article>
+        </div>
+      </section>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+/*
+ * Styles of paint.html: the drawing next to the panel.
+ * The looks of the panel and of the picker (.style-*, .color-*) are in common.css.
+ */
+@import url("./coords.css");
+
+.pa-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.pa-muted {
+  color: var(--color-muted);
+}
+
+.pa-warning {
+  color: var(--color-error);
+}
+
+.pa-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  align-items: start;
+}
+
+.pa-canvas {
+  width: 420px;
+  height: 180px;
+  margin-bottom: 12px;
+  border: 1px dashed var(--color-border);
+  background: var(--color-bg-soft);
+}
+
+.pa-panel {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 12px;
+}
+
+.pa-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
