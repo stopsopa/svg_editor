@@ -53,29 +53,46 @@
         <button type="button" class="secondary" data-testid="undo">undo</button>
         <button type="button" class="secondary" data-testid="redo">redo</button>
       </div>
-      <span class="toolbar-info">
+      <div class="toolbar-info">
         <span data-testid="zoom"></span>
         <span
           data-testid="url-length"
           data-tip="The whole document is in the url, after #, so it is not sent to any server. Very long links can be cut by programs for chat and mail"
         ></span>
-      </span>
-      <!-- index.ts puts the current drawing to the address: #svg=... -->
-      <a
-        class="gcp-css secondary"
-        href="https://stopsopa.github.io/svg/add.html"
-        target="_blank"
-        data-testid="add-icon"
-        data-tip="Opens the form adding this drawing to your custom icons. The drawing is already filled in"
-        >add icon</a
-      >
-      <a
-        class="gcp-css secondary"
-        href="./dashboard.html"
-        data-testid="dashboard"
-        data-tip="All modules of the editor, each one on its own page"
-        >dashboard</a
-      >
+        <nav class="toolbar-links" aria-label="other pages">
+          <a
+            class="gcp-css secondary"
+            href="web+icons://"
+            data-testid="header-link-protocol"
+            data-tip="Opens the installed app Icons. Nothing happens when it is not installed, use the link next to it"
+            >web+icons://</a
+          >
+          <a
+            class="gcp-css secondary"
+            href="https://stopsopa.github.io/pages/services/icons/index.html"
+            target="_blank"
+            data-testid="header-link-icons"
+            data-tip="Find an icon to start from: search in all collections of Iconify, in a new tab"
+            >icons</a
+          >
+          <!-- index.ts puts the current drawing to the address: #svg=... -->
+          <a
+            class="gcp-css secondary"
+            href="https://stopsopa.github.io/svg/add.html"
+            target="_blank"
+            data-testid="add-icon"
+            data-tip="Opens the form adding this drawing to your custom icons. The drawing is already filled in"
+            >add icon</a
+          >
+          <a
+            class="gcp-css secondary"
+            href="./dashboard.html"
+            data-testid="dashboard"
+            data-tip="All modules of the editor, each one on its own page"
+            >dashboard</a
+          >
+        </nav>
+      </div>
     </header>
     <main class="columns">
       <section class="left">

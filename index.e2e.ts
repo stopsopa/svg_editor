@@ -22,6 +22,8 @@ import {
 
 const FILE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect id="a" x="10" y="10" width="20" height="20" fill="#fbbc04"/><g id="g" transform="translate(50 50)"><circle id="c" cx="0" cy="0" r="8" fill="#1a73e8"/><path id="p" d="M10 10 h20 v10" fill="none" stroke="#202124" stroke-width="2"/></g></svg>`;
 
+const config = JSON.parse(fs.readFileSync("config.json", "utf8"));
+
 const link = (text: string): string => `/index.html#${LZString.compressToEncodedURIComponent(text)}`;
 
 async function open(page: Page, text = FILE) {
@@ -209,6 +211,29 @@ test("undo and redo: icons with a name and a tooltip", async ({ page }) => {
     await expect(button.locator("svg")).toBeVisible();
     await expect(button).toHaveAccessibleName(id);
     await expect(button).toHaveAttribute("data-tip", new RegExp(`^${id} .*Z\n`));
+  }
+});
+
+test("links to icons, everything in the toolbar fits also in the narrowest window", async ({ page }) => {
+  await open(page);
+  await expect(page.getByTestId("header-link-protocol")).toHaveAttribute("href", "web+icons://");
+  const icons = page.getByTestId("header-link-icons");
+  await expect(icons).toHaveAttribute("href", "https://stopsopa.github.io/pages/services/icons/index.html");
+  await expect(icons).toHaveAttribute("target", "_blank");
+  for (const width of [config.viewport.minWindowWidthPx, 1280, 1700]) {
+    await page.setViewportSize({ width, height: 800 });
+    const outside = await page.locator("header button, header a, header [data-testid=zoom]").evaluateAll((all) =>
+      all
+        .filter((e) => {
+          const { left, right, top, bottom, width: w } = e.getBoundingClientRect();
+          const header = (e.closest("header") as HTMLElement).getBoundingClientRect();
+          return w > 0 && (left < 0 || right > window.innerWidth || top < header.top || bottom > header.bottom);
+        })
+        .map((e) => (e as HTMLElement).dataset.testid),
+    );
+    expect(outside, String(width)).toEqual([]);
+    const height = await page.locator("header").evaluate((e) => e.getBoundingClientRect().height);
+    expect(height, String(width)).toBeLessThan(90);
   }
 });
 

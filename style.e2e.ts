@@ -6,6 +6,7 @@
  */
 import { expect, test } from "@playwright/test";
 import { colorAt, galleryTests, inside, openTool, smoke, dragNumber } from "./e2e.helpers.ts";
+import { isCut, TIP_CHOICES } from "./tips.lib.ts";
 
 test("smoke", ({ page }) => smoke(page, "style"));
 
@@ -96,52 +97,80 @@ test("tips of corners: chosen by the angle, only for miter, number from a file i
   await expect(tips.locator("option:checked")).toHaveText("11.5° and sharper (from the file)");
 });
 
-test("explanation of tips: opens on hover, stays after a click, pictures are true", async ({ page }) => {
-  const { at, click } = await openTool(page, "style");
+test("explanation of tips: opens on hover, stays after a click, begins with the setting of the shape", async ({
+  page,
+}) => {
+  const { at, click, file } = await openTool(page, "style");
   await click(await at("a", 30, 14));
+  await page.getByTestId("prop-stroke-miterlimit").selectOption("60° and sharper");
+  const before = await file();
   const card = page.getByTestId("tips-help");
   await page.getByTestId("tips-help-button").hover();
   await expect(card).toBeVisible();
+  await expect(page.getByTestId("tips-choice-1.99")).toBeChecked();
   await page.mouse.move(5, 5);
   await expect(card).toBeHidden();
   await page.getByTestId("tips-help-button").click();
   await page.mouse.move(5, 5);
   await page.waitForTimeout(600);
   await expect(card).toBeVisible();
-
-  // for every corner: which of five choices cut it. The place is inside of the tip, above the cut
-  const expected: Record<number, boolean[]> = {
-    90: [false, false, false, false, true],
-    60: [false, false, false, true, true],
-    30: [false, false, false, true, true],
-    15: [false, true, true, true, true],
-  };
-  for (const [angle, cut] of Object.entries(expected)) {
-    await page.getByTestId(`tips-tab-${angle}`).click();
-    await page.mouse.move(5, 5);
-    const svg = page.getByTestId(`tips-${angle}`);
-    await expect(svg).toBeVisible();
-    const seen = [];
-    for (let i = 0; i < 5; i += 1) {
-      const spot = await svg.evaluate(
-        (e, [step, degrees]) => {
-          const picture = e as unknown as SVGSVGElement;
-          picture.pauseAnimations();
-          picture.setCurrentTime(step * 1.8 + 0.9);
-          const up = (0.75 * 8) / Math.sin((degrees * Math.PI) / 360);
-          const { x, y } = new DOMPoint(66, 78 - up).matrixTransform(picture.getScreenCTM() as DOMMatrix);
-          return { x, y };
-        },
-        [i, Number(angle)],
-      );
-      const [red, , blue] = (await colorAt(page, spot)).split(",").map(Number);
-      seen.push(red > blue);
-    }
-    expect(seen, angle).toEqual(cut);
-    await expect(svg.locator("text.cut")).toHaveCount(cut.filter(Boolean).length);
-  }
+  // only a demonstration
+  await page.getByTestId("tips-choice-100").check();
+  await expect(card).toBeVisible();
+  expect(await file()).toBe(before);
   await page.keyboard.press("Escape");
   await expect(card).toBeHidden();
+});
+
+test("explanation of tips: the corner opens and closes, tips are cut when the list says so", async ({ page }) => {
+  test.setTimeout(40000);
+  await page.clock.install();
+  const { at, click } = await openTool(page, "style");
+  await click(await at("a", 30, 14));
+  await page.getByTestId("tips-help-button").click();
+  const picture = page.getByTestId("tips-picture");
+  await expect(picture).toBeVisible();
+  await page.clock.pauseAt(Date.now() + 60000);
+
+  const angles: number[] = [];
+  const seen = new Set<string>();
+  for (const { limit } of TIP_CHOICES) {
+    await page.getByTestId(`tips-choice-${limit}`).check();
+    await page.mouse.move(5, 5);
+    for (let i = 0; i < 9; i += 1) {
+      // 9 x 800 is a bit more than one round
+      await page.clock.runFor(800);
+      const { angle, spot, listed } = await picture.evaluate((e) => {
+        const svg = e as unknown as SVGSVGElement;
+        const [x1, y1, x2, y2] = (
+          svg
+            .querySelector(".real")
+            ?.getAttribute("d")
+            ?.match(/-?[\d.]+/g) || []
+        ).map(Number);
+        const degrees = (Math.atan2(x2 - x1, y1 - y2) * 360) / Math.PI;
+        // inside of the tip, above the place where it is cut
+        const up = (0.75 * 7) / Math.sin((degrees * Math.PI) / 360);
+        const { x, y } = new DOMPoint(x2, y2 - up).matrixTransform(svg.getScreenCTM() as DOMMatrix);
+        const on = [...document.querySelectorAll<HTMLElement>("[data-limit].on")].map((m) => Number(m.dataset.limit));
+        return { angle: degrees, spot: { x, y }, listed: on };
+      });
+      angles.push(angle);
+      expect(listed, `${angle}°`).toEqual(TIP_CHOICES.filter((c) => isCut(angle, c.limit)).map((c) => c.limit));
+      // blunt corners: the tip is too short to measure one pixel in it
+      if (angle < 112) {
+        const [red, , blue] = (await colorAt(page, spot)).split(",").map(Number);
+        expect(red > blue, `${angle}° with ${limit}`).toBe(isCut(angle, limit));
+        seen.add(`${limit} ${red > blue}`);
+      }
+    }
+  }
+  expect(Math.min(...angles)).toBeLessThan(15);
+  expect(Math.max(...angles)).toBeGreaterThan(110);
+  // both states were really seen for every setting which cuts something
+  expect([...seen].sort()).toEqual(
+    TIP_CHOICES.flatMap(({ limit }) => (limit === 100 ? ["100 false"] : [`${limit} false`, `${limit} true`])).sort(),
+  );
 });
 
 galleryTests("style", {

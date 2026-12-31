@@ -186,23 +186,45 @@
     font-size: 13px;
   }
 
-  svg {
-    display: block;
-    width: 100%;
+  .tips-demo {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    align-items: center;
+    gap: 14px;
 
     text {
-      font-size: 12px;
       fill: #3c4043;
+      font-size: 15px;
+      font-weight: 600;
+      /* width of digits is the same, so the number doesn't shake */
+      font-variant-numeric: tabular-nums;
     }
 
-    .quiet {
-      fill: #5f6368;
-      font-size: 11px;
+    small {
+      color: #5f6368;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 6px 3px 0;
+      border-radius: 4px;
+      font-size: 13px;
+      cursor: pointer;
+
+      &:has(:checked) {
+        background: #e8f0fe;
+      }
     }
 
     .cut {
-      fill: #d93025;
-      font-weight: 600;
+      visibility: hidden;
+      margin-left: auto;
+
+      &.on {
+        visibility: visible;
+      }
     }
   }
 

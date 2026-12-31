@@ -1,100 +1,155 @@
 /**
  * Explanation of "cut tips of corners": a card opened by the button "?" next to the select, on hover or by a click.
  *
- * Every tab is a corner of another angle, and an animation goes through all choices of the select. The picture is not
- * made up: the browser draws it with real stroke-miterlimit, the red shape behind shows what was cut off.
+ * One corner opens and closes all the time, and radio buttons change the setting of this very corner. The picture is
+ * not made up: the browser draws it with real stroke-miterlimit, so the tip disappears exactly when it would in the
+ * drawing. The red shape behind shows what was cut off. Nothing here changes the document.
  *
  * One card for the whole page, outside of the panel: the panel is drawn again after every change.
  */
-import { isCut, TIP_CHOICES, tipLength } from "./tips.lib.ts";
-import { vanillaTabs } from "./ui/vanilla-tabs.ts";
+import { isCut, TIP_CHOICES } from "./tips.lib.ts";
 
 const ID = "tips-help";
 
-const ANGLES = [90, 60, 30, 15];
+const [SHARPEST, WIDEST] = [10, 120];
 
-const SECONDS_PER_CHOICE = 1.8;
+/** opening and closing. Long enough to see at which angle the tip goes away, short enough to not wait for it */
+const ROUND_MS = 7000;
 
-const THICKNESS = 16;
+const [X, Y, LEG, THICKNESS] = [80, 90, 74, 14];
 
 export const tipsButton = (): string =>
   `<button type="button" class="help-button" popovertarget="${ID}" popovertargetaction="show" data-testid="tips-help-button" aria-label="What are tips of corners?">?</button>`;
 
-/** the same steps for everything what changes together */
-const animate = (attribute: string, values: (string | number)[]): string =>
-  `<animate attributeName="${attribute}" calcMode="discrete" values="${values.join(";")}" dur="${values.length * SECONDS_PER_CHOICE}s" repeatCount="indefinite"/>`;
+function cornerPath(degrees: number): string {
+  const half = (degrees * Math.PI) / 360;
 
-function picture(angle: number): string {
-  const half = (angle * Math.PI) / 360;
+  const [dx, dy] = [LEG * Math.sin(half), LEG * Math.cos(half)];
 
-  const [x, y, leg] = [66, 78, 72];
-
-  const [dx, dy] = [leg * Math.sin(half), leg * Math.cos(half)];
-
-  const d = `M${x - dx} ${y + dy}L${x} ${y}L${x + dx} ${y + dy}`;
-
-  const cut = TIP_CHOICES.map(({ limit }) => isCut(angle, limit));
-
-  const line = `d="${d}" fill="none" stroke-width="${THICKNESS}"`;
-
-  return `
-    <svg viewBox="0 0 330 160" data-testid="tips-${angle}" role="img" aria-label="corner of ${angle}°">
-      <path ${line} stroke="#f28b82" stroke-miterlimit="100"/>
-      <path ${line} stroke="#1a73e8">${animate(
-        "stroke-miterlimit",
-        TIP_CHOICES.map((c) => c.limit),
-      )}</path>
-      <text x="146" y="14" class="quiet">cut tips of corners:</text>
-      <rect x="140" width="188" height="22" rx="4" fill="#e8f0fe">${animate(
-        "y",
-        TIP_CHOICES.map((_, i) => 22 + i * 26),
-      )}</rect>
-      ${TIP_CHOICES.map(
-        ({ label }, i) =>
-          `<text x="146" y="${37 + i * 26}">${label}</text>${cut[i] ? `<text x="324" y="${37 + i * 26}" text-anchor="end" class="cut">cut</text>` : ""}`,
-      ).join("")}
-    </svg>`;
+  return `M${X - dx} ${Y + dy}L${X} ${Y}L${X + dx} ${Y + dy}`;
 }
 
-function describe(angle: number): string {
-  const first = TIP_CHOICES.find(({ limit }) => isCut(angle, limit));
+type Card = {
+  element: HTMLElement;
+  /** setting with which the demonstration begins */
+  choose: (limit: number) => void;
+};
 
-  return `The tip is <b>${tipLength(angle).toFixed(1)}×</b> as long as the line is thick. It is cut from the choice <b>${first?.label}</b> down.`;
-}
+let card: Card | null = null;
 
-function createCard(): HTMLElement {
-  const card = document.createElement("div");
+function createCard(): Card {
+  const element = document.createElement("div");
 
-  card.id = ID;
+  element.id = ID;
 
-  card.className = "left gcp-popover-card tips-card";
+  element.className = "left gcp-popover-card tips-card";
 
-  card.setAttribute("popover", "");
+  element.setAttribute("popover", "");
 
-  card.dataset.popover = "";
+  element.dataset.popover = "";
 
-  card.dataset.testid = ID;
+  element.dataset.testid = ID;
 
-  card.innerHTML = `
+  element.innerHTML = `
     <h3>Sharp corners have long tips</h3>
-    <p>The sharper the corner, the further its tip sticks out. Choose from which corner tips are cut off.
+    <p>The sharper the corner, the further its tip sticks out. Choose a setting and watch when the tip is cut off.
       <span class="cut">Red</span> is what was cut.</p>
-    <div data-vanilla-tabs>
-      <div data-buttons>${ANGLES.map((a) => `<button type="button" data-testid="tips-tab-${a}">${a}°</button>`).join("")}</div>
-      <div data-tabs>${ANGLES.map((a) => `<div>${picture(a)}<p>${describe(a)}</p></div>`).join("")}</div>
+    <div class="tips-demo gcp-css">
+      <svg viewBox="0 0 160 190" data-testid="tips-picture" role="img" aria-label="corner which opens and closes">
+        <path class="whole" fill="none" stroke="#f28b82" stroke-width="${THICKNESS}" stroke-miterlimit="100"/>
+        <path class="real" fill="none" stroke="#1a73e8" stroke-width="${THICKNESS}"/>
+        <text x="${X}" y="185" text-anchor="middle" data-testid="tips-angle"></text>
+      </svg>
+      <div role="radiogroup" aria-label="cut tips of corners">
+        <small>cut tips of corners:</small>
+        ${TIP_CHOICES.map(
+          ({ limit, label }) =>
+            `<label><input type="radio" name="tips-choice" value="${limit}" data-testid="tips-choice-${limit}" /> ${label} <b class="cut" data-limit="${limit}">cut</b></label>`,
+        ).join("")}
+      </div>
     </div>
     <p class="quiet">Works only when <b>join</b> is miter. In the file it is <code>stroke-miterlimit</code>.</p>`;
 
-  document.body.append(card);
+  document.body.append(element);
 
-  vanillaTabs.autoenable();
+  const [whole, real] = [".whole", ".real"].map((name) => element.querySelector(name) as SVGPathElement);
 
-  return card;
+  const label = element.querySelector("text") as SVGTextElement;
+
+  const marks = [...element.querySelectorAll<HTMLElement>("[data-limit]")];
+
+  const radios = [...element.querySelectorAll<HTMLInputElement>("input")];
+
+  function draw(degrees: number): void {
+    const d = cornerPath(degrees);
+
+    whole.setAttribute("d", d);
+
+    real.setAttribute("d", d);
+
+    label.textContent = `${Math.round(degrees)}°`;
+
+    // every setting says what it would do with this corner now
+    marks.forEach((mark) => mark.classList.toggle("on", isCut(degrees, Number(mark.dataset.limit))));
+  }
+
+  const use = (limit: string): void => real.setAttribute("stroke-miterlimit", limit);
+
+  element.addEventListener("change", (event) => use((event.target as HTMLInputElement).value));
+
+  let time = 0;
+
+  let last = 0;
+
+  let frame = 0;
+
+  function play(now: number): void {
+    // a tab in the background gets no frames, it continues from the same place
+    time += Math.min(50, now - last);
+
+    last = now;
+
+    // slower at both ends, like a pendulum. Most settings differ for sharp corners, so there is time to see them
+    const open = (Math.cos((time / ROUND_MS) * 2 * Math.PI) + 1) / 2;
+
+    draw(SHARPEST + (WIDEST - SHARPEST) * open);
+
+    frame = requestAnimationFrame(play);
+  }
+
+  element.addEventListener("toggle", (event) => {
+    cancelAnimationFrame(frame);
+
+    if ((event as ToggleEvent).newState === "open") {
+      time = 0;
+
+      last = performance.now();
+
+      frame = requestAnimationFrame(play);
+    }
+  });
+
+  draw(WIDEST);
+
+  return {
+    element,
+    choose: (limit) => {
+      const known = radios.find((r) => Number(r.value) === limit) || radios.find((r) => r.value === "4");
+
+      if (known) {
+        known.checked = true;
+
+        use(known.value);
+      }
+    },
+  };
 }
 
 /** The button can be drawn again at any time, so its events are taken from the panel */
 export function mountTipsHelp(panel: HTMLElement): void {
-  const card = document.getElementById(ID) || createCard();
+  card ||= createCard();
+
+  const { element, choose } = card;
 
   /** opened by a click: stays until a click outside or escape */
   let pinned = false;
@@ -104,12 +159,19 @@ export function mountTipsHelp(panel: HTMLElement): void {
   const buttonOf = (event: Event): HTMLElement | null =>
     (event.target as Element).closest<HTMLElement>(`[popovertarget="${ID}"]`);
 
+  /** the same setting as the selected shape has */
+  const begin = (): void => {
+    const select = panel.querySelector<HTMLSelectElement>('[data-prop="stroke-miterlimit"]');
+
+    choose(Number(select?.value));
+  };
+
   const leave = (): void => {
     clearTimeout(timer);
 
     timer = setTimeout(() => {
       if (!pinned) {
-        card.hidePopover();
+        element.hidePopover();
       }
     }, 400);
   };
@@ -121,8 +183,12 @@ export function mountTipsHelp(panel: HTMLElement): void {
       clearTimeout(timer);
 
       timer = setTimeout(() => {
-        if (button.isConnected && !card.matches(":popover-open")) {
-          (card as unknown as { showPopover: (options: { source: Element }) => void }).showPopover({ source: button });
+        if (button.isConnected && !element.matches(":popover-open")) {
+          begin();
+
+          (element as unknown as { showPopover: (options: { source: Element }) => void }).showPopover({
+            source: button,
+          });
         }
       }, 200);
     }
@@ -136,19 +202,24 @@ export function mountTipsHelp(panel: HTMLElement): void {
 
   panel.addEventListener("click", (event) => {
     if (buttonOf(event)) {
+      // clicked before hovering has opened it
+      if (!element.matches(":popover-open")) {
+        begin();
+      }
+
       pinned = true;
     }
   });
 
-  card.addEventListener("pointerenter", () => clearTimeout(timer));
+  element.addEventListener("pointerenter", () => clearTimeout(timer));
 
-  card.addEventListener("pointerleave", leave);
+  element.addEventListener("pointerleave", leave);
 
-  card.addEventListener("click", () => {
+  element.addEventListener("click", () => {
     pinned = true;
   });
 
-  card.addEventListener("toggle", (event) => {
+  element.addEventListener("toggle", (event) => {
     if ((event as ToggleEvent).newState === "closed") {
       pinned = false;
     }
