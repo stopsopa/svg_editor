@@ -21,11 +21,11 @@ export type TreeView = { render: () => void; hidden: (element: Element) => boole
 
 type Filter = "all" | "shape" | "text" | "opaque";
 
-const FILTERS: [Filter, string][] = [
-  ["all", "all"],
-  ["shape", "shapes"],
-  ["text", "text"],
-  ["opaque", "opaque"],
+const FILTERS: [Filter, string, string][] = [
+  ["all", "all", "Everything, as a tree"],
+  ["shape", "shapes", "Only paths, rectangles, ovals and lines"],
+  ["text", "text", "Only texts"],
+  ["opaque", "opaque", "Only elements without a tool: images, use, switch… They can be moved, scaled and removed"],
 ];
 
 /** Changes an id and everything what points to it. Returns text of an error */
@@ -94,7 +94,7 @@ export function mountTree(host: HTMLElement, editor: Editor, options: TreeOption
 
   host.innerHTML = `
     <div class="tree-top gcp-css gcp-small">
-      <div class="button-group">${FILTERS.map(([id, label]) => `<button type="button" data-filter="${id}" data-testid="tree-filter-${id}">${label}</button>`).join("")}</div>
+      <div class="button-group">${FILTERS.map(([id, label, tip]) => `<button type="button" data-filter="${id}" data-testid="tree-filter-${id}" data-tip="${tip}">${label}</button>`).join("")}</div>
       <button type="button" class="secondary" data-testid="tree-select-shown" data-tip="Select everything what is on the list">select shown</button>
     </div>
     <div class="tree-order" data-testid="tree-order"></div>
@@ -126,7 +126,7 @@ export function mountTree(host: HTMLElement, editor: Editor, options: TreeOption
     return `
       <div class="tree-row ${selected ? "selected" : ""} ${entered ? "entered" : ""} ${hidden.has(element) ? "is-hidden" : ""}" role="treeitem"
         aria-selected="${selected}" draggable="true" data-row="${index}" data-name="${escapeHtml(name)}" data-testid="tree-row" style="padding-left: ${depth * 14 + 4}px">
-        <button type="button" class="tree-fold" data-do="fold" aria-label="fold" ${foldable ? "" : 'style="visibility: hidden"'}>${open ? "▾" : "▸"}</button>
+        <button type="button" class="tree-fold" data-do="fold" aria-label="fold" data-tip="Show or hide what is inside" ${foldable ? "" : 'style="visibility: hidden"'}>${open ? "▾" : "▸"}</button>
         <span class="tree-name">${escapeHtml(name)}</span>
         <span class="tree-hint">${escapeHtml(hint)}</span>
         ${graphics && !isKnown(element) ? '<span class="tree-badge" data-tip="No tool for it: can be moved, scaled and removed. Edit the rest in the source">opaque</span>' : ""}

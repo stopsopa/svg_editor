@@ -264,8 +264,8 @@ export function mountText(panel: HTMLElement, editor: Editor, config: Config): T
 
     const fontSize = parseFloat(value("font-size")) || 16;
 
-    const toggle = (id: string, label: string, on: boolean): string =>
-      `<button type="button" class="${on ? "" : "secondary"}" data-toggle="${id}" data-testid="text-${id}" aria-pressed="${on}">${label}</button>`;
+    const toggle = (id: string, label: string, on: boolean, tip: string): string =>
+      `<button type="button" class="${on ? "" : "secondary"}" data-toggle="${id}" data-testid="text-${id}" aria-pressed="${on}" data-tip="${tip}">${label}</button>`;
 
     panel.innerHTML = `<fieldset><legend>text</legend>
       <div class="paint-row">
@@ -273,8 +273,8 @@ export function mountText(panel: HTMLElement, editor: Editor, config: Config): T
         ${numberField({ testid: "text-size", label: "size", value: fontSize, range: fontSize, min: 0, positive: true, data: { prop: "font-size" } })}
       </div>
       <div class="paint-row gcp-css gcp-small">
-        <div class="button-group">${toggle("bold", "bold", bold)}${toggle("italic", "italic", italic)}</div>
-        <div class="button-group">${(["start", "middle", "end"] as const).map((a) => toggle(a, { start: "left", middle: "centre", end: "right" }[a], a === align)).join("")}</div>
+        <div class="button-group">${toggle("bold", "bold", bold, "Thick letters")}${toggle("italic", "italic", italic, "Slanted letters")}</div>
+        <div class="button-group">${(["start", "middle", "end"] as const).map((a) => toggle(a, { start: "left", middle: "centre", end: "right" }[a], a === align, { start: "The text begins at its point", middle: "The point is in the middle of the text", end: "The text ends at its point" }[a])).join("")}</div>
       </div>
       <div class="paint-row">${numberField({ testid: "text-spacing", label: "spacing", value: parseFloat(value("letter-spacing")) || 0, range: fontSize, data: { prop: "letter-spacing" } })}</div>
       <small>The font is not a part of the file. The text looks the same only where this font is installed.</small></fieldset>`;

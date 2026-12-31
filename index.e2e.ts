@@ -212,6 +212,85 @@ test("undo and redo: icons with a name and a tooltip", async ({ page }) => {
   }
 });
 
+test("add icon: link to the form with the current drawing, in a new tab", async ({ page }) => {
+  await open(page);
+  const link = page.getByTestId("add-icon");
+  await expect(link).toHaveAttribute("target", "_blank");
+  const drawing = async () => {
+    const { origin, pathname, search, hash } = new URL((await link.getAttribute("href")) as string);
+    expect(`${origin}${pathname}${search}`).toBe("https://stopsopa.github.io/svg/add.html");
+    // the same way in which the form reads it
+    return new URLSearchParams(hash.slice(1)).get("svg");
+  };
+  expect(await drawing()).toBe(await sourceText(page));
+  await setSource(page, (text) => text.replace("#fbbc04", "#00ff00").replace('id="a"', 'id="a+b &amp; ż"'));
+  expect(await drawing()).toBe(await sourceText(page));
+  expect(await drawing()).toContain("#00ff00");
+});
+
+test("every button says what it is for when the mouse is over it, also an inactive one", async ({ page }) => {
+  test.setTimeout(30000);
+  await page.setViewportSize({ width: 1400, height: 1700 });
+  const { canvas, el } = await open(
+    page,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 90"><defs><linearGradient id="gr"><stop stop-color="red"/><stop offset="1"/></linearGradient></defs><rect id="a" x="5" y="5" width="30" height="30" fill="url(#gr)"/><g><text id="t" x="40" y="60">Abc</text></g></svg>`,
+  );
+  const silent: string[] = [];
+  const seen = new Set<string>();
+  // hovering waits for the tooltip, so names are collected first and a few kinds are really hovered
+  const look = async () => {
+    const list = await page.locator("button:visible, a:visible").evaluateAll((all) =>
+      all.map((e) => {
+        const { x, y, width, height } = e.getBoundingClientRect();
+        const { dataset, textContent } = e as HTMLElement;
+        const at = document.elementFromPoint(x + width / 2, y + height / 2);
+        return {
+          name: dataset.testid || dataset.do || dataset.removeStop || textContent?.trim() || "?",
+          // the mouse gets to it, not to what is under it
+          reached: at !== null && e.contains(at),
+          tip: dataset.tip || "",
+        };
+      }),
+    );
+    for (const { name, reached, tip } of list) {
+      seen.add(name);
+      // has a card of its own
+      if (name !== "tips-help-button" && !(reached && tip.length > 2)) {
+        silent.push(`${name}: ${reached ? "" : "not reached "}"${tip}"`);
+      }
+    }
+  };
+  const select = (id: string) => page.locator(`[data-name$="#${id}"] .tree-name`).click();
+  await look();
+  await select("a");
+  await look();
+  await expect(el("a")).toHaveCount(1);
+  await select("t");
+  await expect(page.getByTestId("text-bold")).toBeVisible();
+  await look();
+  await page.getByTestId("tab-document").click();
+  await look();
+  expect(silent).toEqual([]);
+  expect(seen.size).toBeGreaterThan(50);
+
+  await page.getByTestId("tab-properties").click();
+  const tooltip = page.getByTestId("tooltip");
+  for (const [name, text] of [
+    ["action-unite", "Joins shapes into one."],
+    ["action-trim", "Can't be used now"],
+    ["undo", "One history"],
+  ]) {
+    await page.getByTestId(name).hover({ force: true });
+    await expect(tooltip).toContainText(text);
+    await expect(tooltip).toBeVisible();
+  }
+  // still inactive
+  const before = await sourceText(page);
+  await page.getByTestId("action-unite").click({ force: true });
+  expect(await sourceText(page)).toBe(before);
+  await expect(canvas).toBeVisible();
+});
+
 test("actions: icons with a name, a tooltip saying what they do, only one-way ones are red", async ({ page }) => {
   const { at } = await open(page);
   const spot = await at("a", 20, 20);

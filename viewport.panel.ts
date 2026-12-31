@@ -51,14 +51,15 @@ export function mountViewportPanel(host: HTMLElement, viewport: Viewport, option
       <div class="row gcp-css">
         <div class="button-group">${sizePresets
           .map(
-            (s) => `<button type="button" class="secondary" data-size="${s}" data-testid="doc-size-${s}">${s}</button>`,
+            (s) =>
+              `<button type="button" class="secondary" data-size="${s}" data-testid="doc-size-${s}" data-tip="viewBox 0 0 ${s} ${s}. The drawing is not scaled">${s}</button>`,
           )
           .join("")}</div>
       </div>
       <div class="row gcp-css">
-        <button type="button" class="secondary" data-testid="doc-fit">fit frame to content</button>
-        <button type="button" class="secondary" aria-pressed="false" data-testid="doc-resize">resize on canvas</button>
-        <button type="button" class="secondary" data-testid="doc-write">write as viewBox</button>
+        <button type="button" class="secondary" data-testid="doc-fit" data-tip="Makes viewBox exactly as big as the drawing">fit frame to content</button>
+        <button type="button" class="secondary" aria-pressed="false" data-testid="doc-resize" data-tip="Shows handles on the frame, drag them to change viewBox. The drawing stays in its place">resize on canvas</button>
+        <button type="button" class="secondary" data-testid="doc-write" data-tip="The file has no viewBox, the frame was guessed. This writes it to the file">write as viewBox</button>
       </div>
       <small data-testid="doc-source"></small>
     </fieldset>
@@ -68,9 +69,9 @@ export function mountViewportPanel(host: HTMLElement, viewport: Viewport, option
       <div class="row gcp-css">
         <span data-testid="view-zoom" style="min-width: 50px"></span>
         <div class="button-group">
-          <button type="button" class="secondary" data-testid="view-zoom-out">−</button>
-          <button type="button" class="secondary" data-testid="view-zoom-in">+</button>
-          <button type="button" class="secondary" data-testid="view-fit">fit</button>
+          <button type="button" class="secondary" data-testid="view-zoom-out" aria-label="zoom out" data-tip="Zoom out. Also ⌘ / ⌃ + wheel">−</button>
+          <button type="button" class="secondary" data-testid="view-zoom-in" aria-label="zoom in" data-tip="Zoom in. Also ⌘ / ⌃ + wheel">+</button>
+          <button type="button" class="secondary" data-testid="view-fit" data-tip="Shows the whole frame">fit</button>
         </div>
       </div>
       <div class="row">

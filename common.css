@@ -125,6 +125,17 @@ mark {
   }
 }
 
+/* gcp-css.css hides inactive buttons from the mouse, and they have to say what they are for and why they can't be used */
+button[data-tip]:is(:disabled, [aria-disabled="true"]) {
+  pointer-events: auto !important;
+  cursor: help;
+
+  &:hover {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+}
+
 /* see tooltip.ts */
 .tooltip {
   max-width: 280px;

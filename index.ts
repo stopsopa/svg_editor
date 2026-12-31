@@ -134,7 +134,18 @@ startPage(null, async (config) => {
     );
   }
 
+  // form for adding an icon to https://github.com/stopsopa/svg. After "#", so the drawing is not sent to the server
+  const addIcon = byTestId<HTMLAnchorElement>("add-icon");
+
+  const [addPage] = addIcon.href.split("#");
+
+  const linkDrawing = (text: string): void => {
+    addIcon.href = `${addPage}#svg=${encodeURIComponent(text)}`;
+  };
+
   showLength(doc.text());
+
+  linkDrawing(doc.text());
 
   // the address always has what is on the screen, also before the first change. A damaged one stays: it is not lost then
   if (text === null && !url.broken()) {
@@ -166,6 +177,8 @@ startPage(null, async (config) => {
       url.write(next);
 
       showLength(next);
+
+      linkDrawing(next);
 
       // the step of the history is added right after everybody was told about the change
       queueMicrotask(update);

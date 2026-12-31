@@ -122,6 +122,13 @@ export function mountPaint(
   function swatch(text: string, name: Paint | "stop", current: string): string {
     const special = text === "none" ? "swatch-none" : "";
 
+    const tip =
+      text === "none"
+        ? "none: not painted at all"
+        : text === "currentColor"
+          ? "currentColor: an icon on a page takes the color of the text around it"
+          : text;
+
     const chosen =
       text === current ||
       (normaliseValue("fill", text) !== null &&
@@ -129,7 +136,7 @@ export function mountPaint(
         !/currentcolor/i.test(text + current));
 
     return `<button type="button" class="swatch ${special} ${chosen ? "chosen" : ""}" data-color="${escapeHtml(text)}" data-for="${name}"
-      data-testid="swatch-${name}" aria-label="${escapeHtml(text)}" data-tip="${escapeHtml(text)}" style="--swatch: ${escapeHtml(text === "none" ? "transparent" : text === "currentColor" ? "var(--current-color)" : text)}">${
+      data-testid="swatch-${name}" aria-label="${escapeHtml(text)}" data-tip="${escapeHtml(tip)}" style="--swatch: ${escapeHtml(text === "none" ? "transparent" : text === "currentColor" ? "var(--current-color)" : text)}">${
         text === "currentColor" ? "c" : ""
       }</button>`;
   }
@@ -236,11 +243,11 @@ export function mountPaint(
             <input type="color" value="${toHex(s.color) || "#000000"}" data-stop="${name}.${i}.color" data-testid="stop-color" aria-label="color of the stop" />
             <input type="range" min="0" max="1" step="0.01" value="${s.offset}" data-stop="${name}.${i}.offset" data-testid="stop-offset" aria-label="position of the stop" />
             ${numberField({ testid: `stop-opacity-${name}-${i}`, label: "opacity", value: s.opacity, range: 1, min: 0, max: 1, data: { stop: `${name}.${i}.opacity` } })}
-            <button type="button" class="paint-reset" data-remove-stop="${name}.${i}" ${stops.length < 3 ? "disabled" : ""}>remove</button>
+            <button type="button" class="paint-reset" data-remove-stop="${name}.${i}" data-tip="${stops.length < 3 ? "A gradient needs at least two colors" : "Removes this color from the gradient"}" ${stops.length < 3 ? "disabled" : ""}>remove</button>
           </div>`,
           )
           .join("")}
-        <button type="button" class="paint-reset" data-add-stop="${name}" data-testid="add-stop-${name}">add a color</button>
+        <button type="button" class="paint-reset" data-add-stop="${name}" data-tip="Adds a color before the last one" data-testid="add-stop-${name}">add a color</button>
       </div>`;
   }
 
