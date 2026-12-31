@@ -6,12 +6,26 @@ import { buildHead, updatePage } from "./pagehead.ts";
 
 describe("pagehead", () => {
   it("all pages are up to date", () => {
-    const head = buildHead();
-
     for (const file of fs.readdirSync(".").filter((name) => name.endsWith(".html"))) {
       const html = fs.readFileSync(file, "utf8");
 
-      assert.strictEqual(html, updatePage(html, head), `${file} is out of date, run: node pagehead.ts`);
+      assert.strictEqual(html, updatePage(html, buildHead(file)), `${file} is out of date, run: node pagehead.ts`);
+    }
+  });
+
+  it("scripts from other servers: only on the listed page, with a checksum", () => {
+    const { remote } = JSON.parse(fs.readFileSync("thirdparty.json", "utf8"));
+
+    for (const file of fs.readdirSync(".").filter((name) => name.endsWith(".html"))) {
+      const used = [...fs.readFileSync(file, "utf8").matchAll(/<script[^>]*src="(https:[^"]+)"[^>]*>/g)];
+
+      assert.deepStrictEqual(
+        used.map(([, src]) => src),
+        remote[file] || [],
+        file,
+      );
+
+      used.forEach(([tag]) => assert.match(tag, /integrity="sha384-/));
     }
   });
 

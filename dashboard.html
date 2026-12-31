@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' 'sha256-UlzzQvrTPSOAZrAPsn3M8t3ChfPchIWoDjoIe0WFNCA='; style-src 'self' 'unsafe-inline' https://rsms.me; font-src https://rsms.me data:; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self' 'sha256-UlzzQvrTPSOAZrAPsn3M8t3ChfPchIWoDjoIe0WFNCA=' https://cdn.jsdelivr.net/gh/MarketingPipeline/GitHub-Ribbon-Web-Component/dist/github-ribbon-wc.min.js; style-src 'self' 'unsafe-inline' https://rsms.me; font-src https://rsms.me data:; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'"
     />
     <link rel="icon" href="./svg/fa7-solid-edit.svg" />
     <link rel="preconnect" href="https://rsms.me/" />
@@ -23,10 +23,24 @@
     </script>
     <!-- head:end -->
     <title>Dashboard</title>
+    <!-- <github-ribbon>. Not a copy in the project: its license is GPL. integrity: any other content of the file is refused -->
+    <script
+      src="https://cdn.jsdelivr.net/gh/MarketingPipeline/GitHub-Ribbon-Web-Component/dist/github-ribbon-wc.min.js"
+      integrity="sha384-LSNoL9oM+0AzHELLQvCyZgPJdiUKgnBMqGsSXQBFWNe6Tt8Sf9ZSz53XIUWdb119"
+      crossorigin="anonymous"
+      defer
+    ></script>
     <link rel="stylesheet" href="./dashboard.css" />
     <script type="module" src="./dashboard.js"></script>
   </head>
   <body class="iter">
+    <github-ribbon
+      link="https://github.com/stopsopa/svg_editor"
+      type="right"
+      color="#679d2c"
+      data-testid="github-ribbon"
+      >Fork me on GitHub</github-ribbon
+    >
     <main class="page">
       <div class="dashboard-top gcp-css">
         <h1>SVG editor</h1>

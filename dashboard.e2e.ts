@@ -37,6 +37,33 @@ test("every open link and error chip leads somewhere", async ({ page }) => {
   }
 });
 
+test("ribbon: the real script passes CSP and its checksum, leads to the repository, covers nothing", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+  await page.goto("/dashboard.html");
+  const ribbon = page.getByTestId("github-ribbon").locator("a");
+  await expect(ribbon).toHaveAttribute("href", "https://github.com/stopsopa/svg_editor");
+  await expect(ribbon).toBeVisible();
+  // where the mouse really goes, on narrow and wide windows
+  for (const width of [900, 1100, 1280, 1449, 1451, 1700]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const id of ["dashboard-editor", "filter-status"]) {
+      const free = await page.getByTestId(id).evaluate((e) => {
+        const { x, y, width: w, height: h } = e.getBoundingClientRect();
+        return [0.02, 0.5, 0.98].every((k) =>
+          [0.1, 0.9].every((m) => e.contains(document.elementFromPoint(x + w * k, y + h * m))),
+        );
+      });
+      expect(free, `${id} at ${width}`).toBe(true);
+    }
+  }
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByTestId("github-ribbon")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test("filters reduce the list and live in the url", async ({ page }) => {
   await openPage(page, "/dashboard.html");
 

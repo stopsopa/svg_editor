@@ -10,5 +10,10 @@
     "./node_modules/ace-builds/src-min-noconflict/mode-svg.js",
     "./node_modules/ace-builds/src-min-noconflict/theme-chrome.js",
     "./node_modules/ace-builds/src-min-noconflict/ext-searchbox.js"
-  ]
+  ],
+  "remote": {
+    "dashboard.html": [
+      "https://cdn.jsdelivr.net/gh/MarketingPipeline/GitHub-Ribbon-Web-Component/dist/github-ribbon-wc.min.js"
+    ]
+  }
 }

@@ -6,12 +6,22 @@
   h1 {
     flex: 1;
   }
+
+  /* the ribbon is in the corner of the window, on wide ones it is outside of the page */
+  @media (max-width: 1450px) {
+    padding-right: 110px;
+  }
 }
 
 .dashboard-filters {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr;
   gap: 16px;
+
+  /* margins of the page are smaller here, the ribbon reaches this row too */
+  @media (max-width: 1260px) {
+    padding-right: 60px;
+  }
 }
 
 .dashboard-cards {
@@ -75,5 +85,11 @@
     color: #a50e0e;
     font-size: 12px;
     text-decoration: none;
+  }
+}
+
+@media print {
+  github-ribbon {
+    display: none;
   }
 }

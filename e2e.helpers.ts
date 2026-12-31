@@ -14,10 +14,23 @@ export async function openPage(page: Page, url: string): Promise<void> {
   // fonts are the only thing coming from outside, tests should not depend on them
   await page.route("https://rsms.me/**", (route) => route.fulfill({ status: 200, contentType: "text/css", body: "" }));
 
+  // the same for the ribbon of github on the dashboard, a test of its own loads the real one
+  await page.route("https://cdn.jsdelivr.net/**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "text/javascript",
+      body: "",
+      headers: { "access-control-allow-origin": "*" },
+    }),
+  );
+
   page.on("pageerror", (error) => list.push(`exception: ${error.message}`));
 
   page.on("console", (message) => {
-    if (message.type() === "error") {
+    // an empty file has another checksum than the real one
+    const isStub = /integrity/.test(message.text()) && message.text().includes("github-ribbon");
+
+    if (message.type() === "error" && !isStub) {
       list.push(`console: ${message.text()}`);
     }
   });
